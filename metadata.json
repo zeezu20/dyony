@@ -1,0 +1,6 @@
+{
+  "name": "ديوني",
+  "description": "تطبيق إدارة الديون والضمانات وحساب الزكاة والتحصيل اللبق",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

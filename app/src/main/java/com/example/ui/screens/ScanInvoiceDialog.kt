@@ -1,0 +1,664 @@
+package com.example.ui.screens
+
+import android.net.Uri
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import com.example.data.Party
+import com.example.ui.theme.DiwaniGold
+import com.example.ui.theme.DiwaniRed
+import com.example.ui.theme.DiwaniTeal
+import com.example.utils.InvoiceData
+import com.example.utils.InvoiceOcrEngine
+import java.text.SimpleDateFormat
+import java.util.Locale
+
+@Composable
+fun ScanInvoiceDialog(
+    parties: List<Party>,
+    isScanning: Boolean,
+    scannedData: InvoiceData?,
+    scanError: String?,
+    scanProgress: InvoiceOcrEngine.Progress?,
+    defaultExchangeRate: Double,
+    onDismiss: () -> Unit,
+    onScanImage: (Uri) -> Unit,
+    onSaveToExistingParty: (
+        partyId: Int,
+        partyName: String,
+        amount: Double,
+        currency: String,
+        note: String,
+        dateMillis: Long?
+    ) -> Unit,
+    onSaveAsNewParty: (
+        name: String,
+        amount: Double,
+        currency: String,
+        note: String,
+        dateMillis: Long?
+    ) -> Unit
+) {
+    val context = LocalContext.current
+
+    var customerName by remember { mutableStateOf("") }
+    var paidAmountText by remember { mutableStateOf("") }
+    var balanceDueText by remember { mutableStateOf("") }
+    var totalAmountText by remember { mutableStateOf("") }
+    var dateStr by remember { mutableStateOf("") }
+    var monthStr by remember { mutableStateOf("") }
+    var noteStr by remember { mutableStateOf("") }
+    var currency by remember { mutableStateOf("IQD") }
+    var showRawText by remember(scannedData) { mutableStateOf(false) }
+
+    LaunchedEffect(scannedData) {
+        if (scannedData != null) {
+            customerName = scannedData.customerName ?: ""
+            paidAmountText = scannedData.paidAmount?.let { formatNum(it) } ?: ""
+            balanceDueText = scannedData.balanceDue?.let { formatNum(it) } ?: ""
+            totalAmountText = scannedData.totalAmountDue?.let { formatNum(it) } ?: ""
+            dateStr = scannedData.dateStr ?: ""
+            monthStr = scannedData.monthStr ?: ""
+            val autoNote = buildString {
+                if (!scannedData.note.isNullOrBlank()) append(scannedData.note)
+                if (!scannedData.receiptNo.isNullOrBlank()) {
+                    if (isNotEmpty()) append(" | ")
+                    append("وصل رقم: ${scannedData.receiptNo}")
+                }
+            }
+            noteStr = autoNote
+        }
+    }
+
+    val photoPickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickVisualMedia()
+    ) { uri ->
+        if (uri != null) {
+            onScanImage(uri)
+        }
+    }
+
+    val paidVal = parseLocaleNumber(paidAmountText)
+    val balanceVal = parseLocaleNumber(balanceDueText)
+    val totalVal = parseLocaleNumber(totalAmountText)
+
+    val computedRemainingDebt = when {
+        balanceVal > 0 -> balanceVal
+        totalVal > 0 && paidVal == 0.0 -> totalVal
+        totalVal > paidVal -> (totalVal - paidVal).coerceAtLeast(0.0)
+        else -> 0.0
+    }
+    val isFullyPaidReceipt = balanceDueText.isNotBlank() && balanceVal == 0.0 && paidVal > 0
+
+    Dialog(
+        onDismissRequest = { if (!isScanning) onDismiss() },
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        Surface(
+            modifier = Modifier
+                .fillMaxWidth(0.94f)
+                .widthIn(max = 580.dp)
+                .fillMaxHeight(0.92f)
+                .heightIn(max = 680.dp),
+            shape = RoundedCornerShape(28.dp),
+            color = MaterialTheme.colorScheme.surface,
+            tonalElevation = 6.dp,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f))
+        ) {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                ScanDialogHeader(onClose = onDismiss, enabled = !isScanning)
+
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f, fill = false)
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = 20.dp)
+                        .padding(bottom = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+                    ScanSourceButton(
+                        isScanning = isScanning,
+                        hasResult = scannedData != null,
+                        onClick = {
+                            photoPickerLauncher.launch(
+                                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                            )
+                        }
+                    )
+
+                    if (isScanning) {
+                        ScanningProgress(scanProgress)
+                    }
+
+                    if (!scanError.isNullOrBlank()) {
+                        ScanErrorCard(scanError)
+                    }
+
+                    if (isFullyPaidReceipt) {
+                        InfoCard(
+                            icon = Icons.Default.Verified,
+                            color = DiwaniGold,
+                            text = "تشير البيانات إلى أن الفاتورة مدفوعة بالكامل (المتبقي 0). إذا أردت تسجيل مبلغ كدين، أدخله في حقل (المتبقي المستحق)."
+                        )
+                    }
+
+                    if (scannedData != null) {
+                        ResultHintCard(
+                            showRawText = showRawText,
+                            onToggleRaw = { showRawText = !showRawText },
+                            rawText = scannedData.rawResponse
+                        )
+                    }
+
+                    FieldSection(title = "بيانات العميل") {
+                        OutlinedTextField(
+                            value = customerName,
+                            onValueChange = { customerName = it },
+                            label = { Text("اسم العميل / الجهة *") },
+                            leadingIcon = { Icon(Icons.Default.Person, contentDescription = null) },
+                            singleLine = true,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("invoice_customer_input"),
+                            shape = RoundedCornerShape(14.dp)
+                        )
+
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            FilterChip(
+                                selected = currency == "USD",
+                                onClick = { currency = "USD" },
+                                label = { Text("دولار ($)") },
+                                modifier = Modifier.weight(1f)
+                            )
+                            FilterChip(
+                                selected = currency == "IQD",
+                                onClick = { currency = "IQD" },
+                                label = { Text("دينار (د.ع)") },
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                    }
+
+                    FieldSection(title = "المبالغ") {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OutlinedTextField(
+                                value = paidAmountText,
+                                onValueChange = { paidAmountText = it },
+                                label = { Text("المدفوع") },
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                                singleLine = true,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .testTag("invoice_paid_input"),
+                                shape = RoundedCornerShape(14.dp)
+                            )
+
+                            OutlinedTextField(
+                                value = balanceDueText,
+                                onValueChange = { balanceDueText = it },
+                                label = { Text("المتبقي المستحق *") },
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                                singleLine = true,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .testTag("invoice_balance_input"),
+                                shape = RoundedCornerShape(14.dp)
+                            )
+                        }
+
+                        OutlinedTextField(
+                            value = totalAmountText,
+                            onValueChange = { totalAmountText = it },
+                            label = { Text("الإجمالي الكلي") },
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                            singleLine = true,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("invoice_total_input"),
+                            shape = RoundedCornerShape(14.dp)
+                        )
+
+                        NetDebtPill(amount = computedRemainingDebt, currency = currency)
+                    }
+
+                    FieldSection(title = "التاريخ والمرجع") {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OutlinedTextField(
+                                value = dateStr,
+                                onValueChange = { dateStr = it },
+                                label = { Text("التاريخ") },
+                                singleLine = true,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .testTag("invoice_date_input"),
+                                shape = RoundedCornerShape(14.dp)
+                            )
+
+                            OutlinedTextField(
+                                value = monthStr,
+                                onValueChange = { monthStr = it },
+                                label = { Text("الشهر") },
+                                singleLine = true,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .testTag("invoice_month_input"),
+                                shape = RoundedCornerShape(14.dp)
+                            )
+                        }
+
+                        OutlinedTextField(
+                            value = noteStr,
+                            onValueChange = { noteStr = it },
+                            label = { Text("ملاحظات / البيان") },
+                            leadingIcon = { Icon(Icons.Default.Notes, contentDescription = null) },
+                            maxLines = 3,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("invoice_note_input"),
+                            shape = RoundedCornerShape(14.dp)
+                        )
+                    }
+
+                    Spacer(Modifier.height(2.dp))
+                }
+
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
+
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    TextButton(
+                        onClick = onDismiss,
+                        enabled = !isScanning,
+                        modifier = Modifier.heightIn(min = 48.dp)
+                    ) {
+                        Text("إلغاء")
+                    }
+
+                    Spacer(Modifier.weight(1f))
+
+                    Button(
+                        onClick = {
+                            val cleanName = customerName.trim()
+                            if (cleanName.isEmpty()) {
+                                Toast.makeText(context, "يرجى إدخال اسم العميل", Toast.LENGTH_SHORT).show()
+                                return@Button
+                            }
+                            if (computedRemainingDebt <= 0.0) {
+                                Toast.makeText(
+                                    context,
+                                    "يرجى إدخال مبلغ متبقي مستحق أكبر من صفر لحفظه كدين",
+                                    Toast.LENGTH_SHORT
+                                ).show()
+                                return@Button
+                            }
+
+                            val parsedDate = parseInvoiceDate(dateStr)
+                            val fullNote = buildString {
+                                if (noteStr.isNotBlank()) append(noteStr.trim())
+                                if (monthStr.isNotBlank()) {
+                                    if (isNotEmpty()) append(" • ")
+                                    append("الشهر: ${monthStr.trim()}")
+                                }
+                                if (paidVal > 0) {
+                                    if (isNotEmpty()) append(" • ")
+                                    append("المدفوع مسبقاً: ${formatNum(paidVal)}")
+                                }
+                            }
+
+                            val matched = parties.find { it.name.trim().equals(cleanName, ignoreCase = true) }
+                            if (matched != null) {
+                                onSaveToExistingParty(
+                                    matched.id,
+                                    matched.name,
+                                    computedRemainingDebt,
+                                    currency,
+                                    fullNote,
+                                    parsedDate
+                                )
+                            } else {
+                                onSaveAsNewParty(
+                                    cleanName,
+                                    computedRemainingDebt,
+                                    currency,
+                                    fullNote,
+                                    parsedDate
+                                )
+                            }
+                        },
+                        enabled = !isScanning,
+                        modifier = Modifier
+                            .heightIn(min = 48.dp)
+                            .testTag("save_scanned_invoice_btn"),
+                        shape = RoundedCornerShape(14.dp)
+                    ) {
+                        Icon(Icons.Default.Save, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text("حفظ كدين")
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ScanDialogHeader(onClose: () -> Unit, enabled: Boolean) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(
+                Brush.verticalGradient(
+                    listOf(
+                        MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
+                        MaterialTheme.colorScheme.surface
+                    )
+                )
+            )
+            .padding(start = 20.dp, end = 12.dp, top = 18.dp, bottom = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Surface(
+            color = MaterialTheme.colorScheme.primary,
+            shape = CircleShape,
+            modifier = Modifier.size(44.dp)
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Icon(
+                    imageVector = Icons.Default.DocumentScanner,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onPrimary
+                )
+            }
+        }
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = "مسح فاتورة / إيصال",
+                fontWeight = FontWeight.Bold,
+                fontSize = 18.sp,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.CloudOff,
+                    contentDescription = null,
+                    tint = DiwaniTeal,
+                    modifier = Modifier.size(13.dp)
+                )
+                Text(
+                    text = "قراءة محلية على جهازك • بدون إنترنت",
+                    fontSize = 11.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+        IconButton(onClick = onClose, enabled = enabled) {
+            Icon(Icons.Default.Close, contentDescription = "إغلاق")
+        }
+    }
+}
+
+@Composable
+private fun ScanSourceButton(isScanning: Boolean, hasResult: Boolean, onClick: () -> Unit) {
+    val label = when {
+        isScanning -> "جاري قراءة الفاتورة..."
+        hasResult -> "اختيار صورة أخرى"
+        else -> "اختيار صورة الفاتورة"
+    }
+    Button(
+        onClick = onClick,
+        enabled = !isScanning,
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 52.dp)
+            .testTag("pick_invoice_image_btn"),
+        shape = RoundedCornerShape(16.dp)
+    ) {
+        Icon(Icons.Default.PhotoCamera, contentDescription = null)
+        Spacer(Modifier.width(8.dp))
+        Text(label, fontWeight = FontWeight.SemiBold)
+    }
+}
+
+@Composable
+private fun ScanningProgress(progress: InvoiceOcrEngine.Progress?) {
+    Surface(
+        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f),
+        shape = RoundedCornerShape(16.dp),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(18.dp),
+                    strokeWidth = 2.dp
+                )
+                Text(
+                    text = progress?.message ?: "جاري قراءة الفاتورة...",
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+            }
+            LinearProgressIndicator(
+                progress = { progress?.fraction?.coerceIn(0.02f, 0.98f) ?: 0.05f },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(6.dp))
+            )
+        }
+    }
+}
+
+@Composable
+private fun ScanErrorCard(message: String) {
+    Surface(
+        color = DiwaniRed.copy(alpha = 0.10f),
+        shape = RoundedCornerShape(16.dp),
+        border = BorderStroke(1.dp, DiwaniRed.copy(alpha = 0.3f)),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(
+            modifier = Modifier.padding(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.Top
+        ) {
+            Icon(Icons.Default.ErrorOutline, contentDescription = null, tint = DiwaniRed, modifier = Modifier.size(20.dp))
+            Text(
+                text = message,
+                fontSize = 12.sp,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.weight(1f)
+            )
+        }
+    }
+}
+
+@Composable
+private fun InfoCard(icon: androidx.compose.ui.graphics.vector.ImageVector, color: androidx.compose.ui.graphics.Color, text: String) {
+    Surface(
+        color = color.copy(alpha = 0.12f),
+        shape = RoundedCornerShape(16.dp),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(
+            modifier = Modifier.padding(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.Top
+        ) {
+            Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size(20.dp))
+            Text(
+                text = text,
+                fontSize = 12.sp,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.weight(1f)
+            )
+        }
+    }
+}
+
+@Composable
+private fun ResultHintCard(
+    showRawText: Boolean,
+    onToggleRaw: () -> Unit,
+    rawText: String?
+) {
+    Surface(
+        color = DiwaniTeal.copy(alpha = 0.10f),
+        shape = RoundedCornerShape(16.dp),
+        border = BorderStroke(1.dp, DiwaniTeal.copy(alpha = 0.3f)),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Default.CheckCircle, contentDescription = null, tint = DiwaniTeal, modifier = Modifier.size(18.dp))
+                Text(
+                    text = "تمت القراءة — راجع البيانات قبل الحفظ",
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+            }
+            if (!rawText.isNullOrBlank()) {
+                TextButton(
+                    onClick = onToggleRaw,
+                    contentPadding = PaddingValues(horizontal = 0.dp, vertical = 0.dp),
+                    modifier = Modifier.heightIn(min = 36.dp)
+                ) {
+                    Text(
+                        text = if (showRawText) "إخفاء النص المقروء" else "عرض النص المقروء",
+                        fontSize = 12.sp,
+                        color = DiwaniTeal
+                    )
+                }
+                if (showRawText) {
+                    Surface(
+                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+                        shape = RoundedCornerShape(10.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        SelectionContainer {
+                            Text(
+                                text = rawText,
+                                fontSize = 11.sp,
+                                lineHeight = 18.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier
+                                    .padding(10.dp)
+                                    .heightIn(max = 160.dp)
+                                    .verticalScroll(rememberScrollState())
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun FieldSection(title: String, content: @Composable ColumnScope.() -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text(
+            text = title,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.primary
+        )
+        content()
+    }
+}
+
+@Composable
+private fun NetDebtPill(amount: Double, currency: String) {
+    Surface(
+        color = if (amount > 0) DiwaniTeal.copy(alpha = 0.12f) else MaterialTheme.colorScheme.surfaceVariant,
+        shape = RoundedCornerShape(14.dp),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = "صافي الدين الذي سيتم تسجيله",
+                fontSize = 12.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.weight(1f)
+            )
+            Text(
+                text = "${formatNum(amount)} $currency",
+                fontSize = 15.sp,
+                fontWeight = FontWeight.Bold,
+                color = if (amount > 0) DiwaniTeal else MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+}
+
+private fun formatNum(value: Double): String {
+    return if (value % 1.0 == 0.0) value.toLong().toString() else value.toString()
+}
+
+private fun parseLocaleNumber(raw: String): Double {
+    val cleaned = raw.trim()
+        .replace("\u066B", ".")
+        .replace("\u066C", ",")
+        .replace(",", "")
+    return cleaned.toDoubleOrNull() ?: 0.0
+}
+
+private fun parseInvoiceDate(raw: String): Long? {
+    val clean = raw.trim()
+    if (clean.isEmpty()) return null
+    val patterns = listOf("dd/MM/yyyy", "yyyy-MM-dd", "yyyy/MM/dd", "dd-MM-yyyy", "dd.MM.yyyy")
+    for (p in patterns) {
+        try {
+            val parsed = SimpleDateFormat(p, Locale.US).parse(clean)
+            if (parsed != null) return parsed.time
+        } catch (_: Exception) {
+        }
+    }
+    return null
+}
