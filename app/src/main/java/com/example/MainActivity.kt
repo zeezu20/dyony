@@ -4,6 +4,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.SystemBarStyle
 import androidx.activity.viewModels
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -17,11 +18,15 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+        )
         UpdateWorker.schedule(this)
         setContent {
             val settingsMap by viewModel.settingsMap.collectAsStateWithLifecycle()
-            val isDarkMode = settingsMap["dark_mode"] == "true"
+            // 1.097: new installs open dark unless the user chose light explicitly.
+            val isDarkMode = settingsMap["dark_mode"] != "false"
             MyApplicationTheme(darkTheme = isDarkMode) {
                 MainScreen(viewModel = viewModel)
             }

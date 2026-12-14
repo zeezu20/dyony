@@ -26,6 +26,8 @@ import com.example.ui.components.formatIqd
 import com.example.ui.components.formatUsd
 import com.example.ui.theme.DiwaniGold
 import com.example.ui.theme.DiwaniRed
+import com.example.ui.theme.DiwaniSizes
+import com.example.ui.theme.DiwaniSpacing
 import com.example.ui.theme.DiwaniTeal
 
 internal fun LazyListScope.dashboardStatsItems(
@@ -47,13 +49,13 @@ internal fun LazyListScope.dashboardStatsItems(
     item(key = "stats_overview_card") {
         Card(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(18.dp),
+            shape = MaterialTheme.shapes.medium,
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+            border = BorderStroke(DiwaniSizes.borderWidth, MaterialTheme.colorScheme.outlineVariant)
         ) {
             Column(
-                modifier = Modifier.padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                modifier = Modifier.padding(DiwaniSpacing.lg),
+                verticalArrangement = Arrangement.spacedBy(DiwaniSpacing.md)
             ) {
                 SectionStripHeader(title = "الإحصائيات", color = MaterialTheme.colorScheme.primary)
                 StatsRow(
@@ -94,13 +96,13 @@ internal fun LazyListScope.dashboardStatsItems(
     item(key = "stats_net_card") {
         Card(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(18.dp),
+            shape = MaterialTheme.shapes.medium,
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+            border = BorderStroke(DiwaniSizes.borderWidth, MaterialTheme.colorScheme.outlineVariant)
         ) {
             Column(
-                modifier = Modifier.padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                modifier = Modifier.padding(DiwaniSpacing.lg),
+                verticalArrangement = Arrangement.spacedBy(DiwaniSpacing.md)
             ) {
                 SectionStripHeader(title = "الرصيد الصافي", color = DiwaniTeal)
 
@@ -157,13 +159,13 @@ internal fun LazyListScope.dashboardStatsItems(
     item(key = "stats_top_debtors") {
         Card(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(18.dp),
+            shape = MaterialTheme.shapes.medium,
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+            border = BorderStroke(DiwaniSizes.borderWidth, MaterialTheme.colorScheme.outlineVariant)
         ) {
             Column(
-                modifier = Modifier.padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                modifier = Modifier.padding(DiwaniSpacing.lg),
+                verticalArrangement = Arrangement.spacedBy(DiwaniSpacing.md)
             ) {
                 SectionStripHeader(title = "أكثر المدينين", color = MaterialTheme.colorScheme.primary)
 
@@ -188,13 +190,13 @@ internal fun LazyListScope.dashboardStatsItems(
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(vertical = 8.dp),
+                                    .padding(vertical = DiwaniSpacing.sm),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                    horizontalArrangement = Arrangement.spacedBy(DiwaniSpacing.md)
                                 ) {
                                     Box(
                                         modifier = Modifier
@@ -236,7 +238,7 @@ internal fun LazyListScope.dashboardStatsItems(
 private fun SectionStripHeader(title: String, color: Color) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
+        horizontalArrangement = Arrangement.spacedBy(DiwaniSpacing.sm)
     ) {
         Box(
             modifier = Modifier
@@ -265,20 +267,20 @@ private fun StatsRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 4.dp),
+            .padding(vertical = DiwaniSpacing.xs),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            horizontalArrangement = Arrangement.spacedBy(DiwaniSpacing.md),
             modifier = Modifier.weight(1f)
         ) {
             Icon(
                 imageVector = icon,
                 contentDescription = null,
                 tint = iconTint,
-                modifier = Modifier.size(20.dp)
+                modifier = Modifier.size(DiwaniSizes.iconSm)
             )
             Text(
                 text = label,

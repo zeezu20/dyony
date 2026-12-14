@@ -25,6 +25,8 @@ import com.example.data.Payment
 import com.example.ui.components.formatIqd
 import com.example.ui.components.formatUsd
 import com.example.ui.theme.DiwaniGold
+import com.example.ui.theme.DiwaniSizes
+import com.example.ui.theme.DiwaniSpacing
 import com.example.ui.theme.DiwaniTeal
 
 @Composable
@@ -99,11 +101,11 @@ fun ZakatScreen(
     ) {
         Column(
             modifier = Modifier
-                .widthIn(max = 760.dp)
+                .widthIn(max = DiwaniSizes.contentMaxWidth)
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+                .padding(DiwaniSpacing.lg),
+            verticalArrangement = Arrangement.spacedBy(DiwaniSpacing.lg)
         ) {
             Text(
                 text = "حاسبة زكاة الديون",
@@ -115,7 +117,7 @@ fun ZakatScreen(
             // Madhhab Toggle
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(DiwaniSpacing.sm)
             ) {
                 FilterChip(
                     selected = madhhab == "shafai",
@@ -123,7 +125,7 @@ fun ZakatScreen(
                     label = { Text("الشافعي / الجمهور") },
                     modifier = Modifier
                         .weight(1f)
-                        .heightIn(min = 48.dp)
+                        .heightIn(min = DiwaniSizes.touchTarget)
                         .testTag("shafai_tab_btn")
                 )
                 FilterChip(
@@ -132,19 +134,19 @@ fun ZakatScreen(
                     label = { Text("الحنفي (خصم الديون)") },
                     modifier = Modifier
                         .weight(1f)
-                        .heightIn(min = 48.dp)
+                        .heightIn(min = DiwaniSizes.touchTarget)
                         .testTag("hanafi_tab_btn")
                 )
             }
 
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
+                shape = MaterialTheme.shapes.medium,
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
             ) {
                 Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                    modifier = Modifier.padding(DiwaniSpacing.lg),
+                    verticalArrangement = Arrangement.spacedBy(DiwaniSpacing.md)
                 ) {
                     OutlinedTextField(
                         value = goldPriceText,
@@ -155,7 +157,7 @@ fun ZakatScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .testTag("gold_price_input"),
-                        shape = RoundedCornerShape(12.dp)
+                        shape = MaterialTheme.shapes.small
                     )
 
                     Row(
@@ -194,12 +196,12 @@ fun ZakatScreen(
             // Breakdown card
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
+                shape = MaterialTheme.shapes.medium,
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
             ) {
                 Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                    modifier = Modifier.padding(DiwaniSpacing.lg),
+                    verticalArrangement = Arrangement.spacedBy(DiwaniSpacing.md)
                 ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -234,7 +236,7 @@ fun ZakatScreen(
             // Result Card
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(18.dp),
+                shape = MaterialTheme.shapes.medium,
                 colors = CardDefaults.cardColors(
                     containerColor = if (calculation.reachedNisab) {
                         DiwaniTeal.copy(alpha = 0.14f)
@@ -244,12 +246,12 @@ fun ZakatScreen(
                 )
             ) {
                 Column(
-                    modifier = Modifier.padding(18.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                    modifier = Modifier.padding(DiwaniSpacing.xl),
+                    verticalArrangement = Arrangement.spacedBy(DiwaniSpacing.sm)
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        horizontalArrangement = Arrangement.spacedBy(DiwaniSpacing.sm)
                     ) {
                         Icon(
                             imageVector = if (calculation.reachedNisab) Icons.Default.CheckCircle else Icons.Default.Calculate,
@@ -288,7 +290,7 @@ fun ZakatScreen(
 
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                horizontalArrangement = Arrangement.spacedBy(DiwaniSpacing.sm)
             ) {
                 Icon(
                     imageVector = Icons.Default.Info,

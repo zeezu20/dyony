@@ -6,7 +6,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
@@ -27,6 +27,8 @@ import com.example.data.Expense
 import com.example.ui.components.formatArabicDate
 import com.example.ui.components.formatIqd
 import com.example.ui.theme.DiwaniRed
+import com.example.ui.theme.DiwaniSizes
+import com.example.ui.theme.DiwaniSpacing
 import com.example.utils.ExpenseMonthGroup
 import com.example.utils.ExpenseYearGroup
 import com.example.utils.groupExpensesByYearMonth
@@ -113,25 +115,25 @@ fun ExpensesScreen(
     ) {
         LazyColumn(
             modifier = Modifier
-                .widthIn(max = 760.dp)
+                .widthIn(max = DiwaniSizes.contentMaxWidth)
                 .fillMaxSize(),
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            contentPadding = PaddingValues(DiwaniSpacing.lg),
+            verticalArrangement = Arrangement.spacedBy(DiwaniSpacing.md)
         ) {
             item(key = "expense_summary") {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(18.dp),
+                    shape = MaterialTheme.shapes.medium,
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
                 ) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(18.dp),
+                            .padding(DiwaniSpacing.xl),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Column(verticalArrangement = Arrangement.spacedBy(DiwaniSpacing.xs)) {
                             Text(
                                 text = if (selectedCategoryName == null) "إجمالي المصاريف" else "إجمالي ($selectedCategoryName)",
                                 fontSize = 13.sp,
@@ -153,12 +155,12 @@ fun ExpensesScreen(
                         Button(
                             onClick = { showAddExpenseDialog = true },
                             modifier = Modifier
-                                .heightIn(min = 48.dp)
+                                .heightIn(min = DiwaniSizes.touchTarget)
                                 .testTag("add_expense_btn"),
-                            shape = RoundedCornerShape(12.dp)
+                            shape = MaterialTheme.shapes.small
                         ) {
                             Icon(Icons.Default.Add, contentDescription = null)
-                            Spacer(Modifier.width(6.dp))
+                            Spacer(Modifier.width(DiwaniSpacing.sm))
                             Text("إضافة مصروف")
                         }
                     }
@@ -167,7 +169,7 @@ fun ExpensesScreen(
 
             item(key = "category_chips") {
                 LazyRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(DiwaniSpacing.sm),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     item(key = "all_cats") {
@@ -200,15 +202,15 @@ fun ExpensesScreen(
                 item(key = "empty_expenses") {
                     Card(
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(16.dp),
+                        shape = MaterialTheme.shapes.medium,
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
                     ) {
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(28.dp),
+                                .padding(DiwaniSpacing.xxxl),
                             horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                            verticalArrangement = Arrangement.spacedBy(DiwaniSpacing.sm)
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Wallet,
@@ -248,7 +250,7 @@ fun ExpensesScreen(
                                         expandedYears + row.group.year
                                     }
                                 },
-                                shape = RoundedCornerShape(16.dp),
+                                shape = MaterialTheme.shapes.medium,
                                 colors = CardDefaults.cardColors(
                                     containerColor = MaterialTheme.colorScheme.primaryContainer
                                 )
@@ -256,11 +258,11 @@ fun ExpensesScreen(
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .padding(14.dp),
+                                        .padding(DiwaniSpacing.lg),
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                    Column(verticalArrangement = Arrangement.spacedBy(DiwaniSpacing.xs)) {
                                         Text(
                                             text = "سنة ${row.group.year}",
                                             fontSize = 16.sp,
@@ -286,7 +288,7 @@ fun ExpensesScreen(
                             Card(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(start = 20.dp)
+                                    .padding(start = DiwaniSpacing.xl)
                                     .testTag("expense_month_${row.year}_${row.group.monthIndex}"),
                                 onClick = {
                                     val key = row.year to row.group.monthIndex
@@ -296,7 +298,7 @@ fun ExpensesScreen(
                                         expandedMonths + key
                                     }
                                 },
-                                shape = RoundedCornerShape(14.dp),
+                                shape = MaterialTheme.shapes.medium,
                                 colors = CardDefaults.cardColors(
                                     containerColor = MaterialTheme.colorScheme.secondaryContainer
                                 )
@@ -304,11 +306,11 @@ fun ExpensesScreen(
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .padding(12.dp),
+                                        .padding(DiwaniSpacing.md),
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                    Column(verticalArrangement = Arrangement.spacedBy(DiwaniSpacing.xs)) {
                                         Text(
                                             text = row.group.monthName,
                                             fontSize = 14.sp,
@@ -336,35 +338,35 @@ fun ExpensesScreen(
                             Card(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(start = 36.dp),
-                                shape = RoundedCornerShape(14.dp),
+                                    .padding(start = DiwaniSpacing.xxxl),
+                                shape = MaterialTheme.shapes.medium,
                                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
                             ) {
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .padding(14.dp),
+                                        .padding(DiwaniSpacing.lg),
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Column(
                                         modifier = Modifier.weight(1f),
-                                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                                        verticalArrangement = Arrangement.spacedBy(DiwaniSpacing.xs)
                                     ) {
                                         Row(
-                                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                            horizontalArrangement = Arrangement.spacedBy(DiwaniSpacing.sm),
                                             verticalAlignment = Alignment.CenterVertically
                                         ) {
                                             Surface(
                                                 color = MaterialTheme.colorScheme.secondaryContainer,
-                                                shape = RoundedCornerShape(6.dp)
+                                                shape = CircleShape
                                             ) {
                                                 Text(
                                                     text = catName,
                                                     fontSize = 11.sp,
                                                     fontWeight = FontWeight.SemiBold,
                                                     color = MaterialTheme.colorScheme.onSecondaryContainer,
-                                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                                                    modifier = Modifier.padding(horizontal = DiwaniSpacing.sm, vertical = DiwaniSpacing.xs)
                                                 )
                                             }
                                             Text(
@@ -391,7 +393,7 @@ fun ExpensesScreen(
                                         )
                                         IconButton(
                                             onClick = { expenseToDelete = exp },
-                                            modifier = Modifier.size(48.dp)
+                                            modifier = Modifier.size(DiwaniSizes.touchTarget)
                                         ) {
                                             Icon(
                                                 imageVector = Icons.Default.DeleteOutline,
@@ -407,7 +409,7 @@ fun ExpensesScreen(
                 }
             }
 
-            item(key = "bottom_spacer") { Spacer(Modifier.height(16.dp)) }
+            item(key = "bottom_spacer") { Spacer(Modifier.height(DiwaniSpacing.lg)) }
         }
     }
 
@@ -435,7 +437,7 @@ fun ExpensesScreen(
                     label = { Text("اسم التصنيف") },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth().testTag("new_category_input"),
-                    shape = RoundedCornerShape(12.dp)
+                    shape = MaterialTheme.shapes.small
                 )
             },
             confirmButton = {
@@ -493,7 +495,7 @@ private fun AddExpenseDialog(
         onDismissRequest = onDismiss,
         title = { Text("إضافة مصروف", fontWeight = FontWeight.Bold) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(DiwaniSpacing.md)) {
                 OutlinedTextField(
                     value = amountText,
                     onValueChange = {
@@ -508,12 +510,12 @@ private fun AddExpenseDialog(
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth().testTag("expense_amount_input"),
-                    shape = RoundedCornerShape(12.dp)
+                    shape = MaterialTheme.shapes.small
                 )
 
                 if (categories.isNotEmpty()) {
                     Text("التصنيف", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(DiwaniSpacing.sm)) {
                         items(categories, key = { it.id }) { cat ->
                             FilterChip(
                                 selected = selectedCategoryId == cat.id,
@@ -540,10 +542,10 @@ private fun AddExpenseDialog(
                             cal.get(Calendar.DAY_OF_MONTH)
                         ).show()
                     },
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                    modifier = Modifier.fillMaxWidth().heightIn(min = DiwaniSizes.touchTarget)
                 ) {
                     Icon(Icons.Default.CalendarMonth, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(6.dp))
+                    Spacer(Modifier.width(DiwaniSpacing.sm))
                     Text("التاريخ: ${formatArabicDate(dateMillis)}")
                 }
 
@@ -553,7 +555,7 @@ private fun AddExpenseDialog(
                     label = { Text("ملاحظة (اختياري)") },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth().testTag("expense_note_input"),
-                    shape = RoundedCornerShape(12.dp)
+                    shape = MaterialTheme.shapes.small
                 )
             }
         },
@@ -567,13 +569,13 @@ private fun AddExpenseDialog(
                         onConfirm(parsed, selectedCategoryId, noteText.trim().takeIf { it.isNotEmpty() }, dateMillis)
                     }
                 },
-                modifier = Modifier.heightIn(min = 48.dp).testTag("save_expense_btn")
+                modifier = Modifier.heightIn(min = DiwaniSizes.touchTarget).testTag("save_expense_btn")
             ) {
                 Text("حفظ")
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 48.dp)) {
+            TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = DiwaniSizes.touchTarget)) {
                 Text("إلغاء")
             }
         }

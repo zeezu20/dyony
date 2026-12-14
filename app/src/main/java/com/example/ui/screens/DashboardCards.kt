@@ -1,8 +1,14 @@
 package com.example.ui.screens
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -35,7 +41,12 @@ import com.example.ui.components.formatArabicDate
 import com.example.ui.components.formatIqd
 import com.example.ui.components.formatRelativeDaysArabic
 import com.example.ui.components.formatUsd
+import com.example.ui.theme.DiwaniBlue
+import com.example.ui.theme.DiwaniDelay
+import com.example.ui.theme.DiwaniMotion
 import com.example.ui.theme.DiwaniRed
+import com.example.ui.theme.DiwaniSizes
+import com.example.ui.theme.DiwaniSpacing
 import com.example.ui.theme.DiwaniTeal
 
 internal data class PartySummary(
@@ -66,26 +77,32 @@ internal fun DashboardSummaryCard(
     val netUsd = creditRemUsd - debitRemUsd
     val netIqd = creditRemIqd - debitRemIqd
 
-    val darkHero = MaterialTheme.colorScheme.background.luminance() < 0.5f
-    val heroStart = if (darkHero) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.primary
-    val heroEnd = if (darkHero) MaterialTheme.colorScheme.surfaceVariant else Color(0xFF082823)
-    val heroText = if (darkHero) MaterialTheme.colorScheme.onPrimaryContainer else Color(0xFFFFFDF8)
-    val heroMuted = heroText.copy(alpha = 0.72f)
-    val positive = if (darkHero) Color(0xFF9AE6C9) else Color(0xFFA7E8CF)
-    val negative = if (darkHero) Color(0xFFF3A9A4) else Color(0xFFF7B4AE)
+    // 1.097 hero: dark surface gradient with a gold touch on the net balance;
+    // mint/rose columns. No hex — everything comes from the theme.
+    val heroStart = MaterialTheme.colorScheme.surface
+    val heroEnd = MaterialTheme.colorScheme.surfaceContainerHigh
+    val heroText = MaterialTheme.colorScheme.onSurface
+    val heroMuted = MaterialTheme.colorScheme.onSurfaceVariant
+    val positive = MaterialTheme.colorScheme.secondary
+    val negative = MaterialTheme.colorScheme.error
 
     Card(
         modifier = Modifier
             .fillMaxWidth()
             .testTag("summary_balance_card"),
-        shape = RoundedCornerShape(24.dp),
+        shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(containerColor = Color.Transparent),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
+                .clip(MaterialTheme.shapes.large)
                 .background(Brush.linearGradient(listOf(heroStart, heroEnd)))
+                .border(
+                    BorderStroke(DiwaniSizes.borderWidth, MaterialTheme.colorScheme.outlineVariant),
+                    MaterialTheme.shapes.large
+                )
                 .drawBehind {
                     drawCircle(
                         color = Color.White.copy(alpha = 0.055f),
@@ -100,8 +117,8 @@ internal fun DashboardSummaryCard(
                 }
         ) {
             Column(
-                modifier = Modifier.padding(20.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
+                modifier = Modifier.padding(DiwaniSpacing.xl),
+                verticalArrangement = Arrangement.spacedBy(DiwaniSpacing.lg)
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -115,33 +132,31 @@ internal fun DashboardSummaryCard(
                         color = heroMuted
                     )
                     Surface(
-                        color = Color.White.copy(alpha = if (darkHero) 0.10f else 0.14f),
-                        shape = RoundedCornerShape(30.dp)
+                        color = Color.White.copy(alpha = if (MaterialTheme.colorScheme.background.luminance() < 0.5f) 0.10f else 0.14f),
+                        shape = CircleShape
                     ) {
                         Text(
                             text = "محفظة الديون",
                             fontSize = 10.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = heroMuted,
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                            modifier = Modifier.padding(horizontal = DiwaniSpacing.md, vertical = DiwaniSpacing.xs)
                         )
                     }
                 }
 
-                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(DiwaniSpacing.xs)) {
                     Text(
                         text = signedAmount(kotlin.math.abs(netUsd), "USD", netUsd),
-                        fontSize = 30.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = if (netUsd == 0.0) heroText else if (netUsd > 0) positive else negative,
+                        style = MaterialTheme.typography.headlineLarge,
+                        color = if (netUsd == 0.0) heroText else MaterialTheme.colorScheme.primary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                     if (netIqd != 0.0) {
                         Text(
                             text = signedAmount(kotlin.math.abs(netIqd), "IQD", netIqd),
-                            fontSize = 19.sp,
-                            fontWeight = FontWeight.Bold,
+                            style = MaterialTheme.typography.titleLarge,
                             color = if (netIqd > 0) positive else negative
                         )
                     }
@@ -151,7 +166,7 @@ internal fun DashboardSummaryCard(
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(16.dp)
+                    horizontalArrangement = Arrangement.spacedBy(DiwaniSpacing.lg)
                 ) {
                     SummaryHeroColumn(
                         label = "لنا",
@@ -208,10 +223,10 @@ private fun SummaryHeroColumn(
     mutedColor: Color,
     modifier: Modifier = Modifier
 ) {
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(3.dp)) {
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(DiwaniSpacing.xs)) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
+            horizontalArrangement = Arrangement.spacedBy(DiwaniSpacing.sm)
         ) {
             Box(
                 modifier = Modifier
@@ -273,15 +288,15 @@ internal fun DebtsTabPartyCard(
         modifier = Modifier
             .fillMaxWidth()
             .testTag("party_card_${party.id}"),
-        shape = RoundedCornerShape(16.dp),
+        shape = MaterialTheme.shapes.medium,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+        border = BorderStroke(DiwaniSizes.borderWidth, MaterialTheme.colorScheme.outlineVariant)
     ) {
-        Column(modifier = Modifier.padding(14.dp)) {
+        Column(modifier = Modifier.padding(DiwaniSpacing.lg)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                horizontalArrangement = Arrangement.spacedBy(DiwaniSpacing.md)
             ) {
                 IconButton(
                     onClick = onToggleExpand,
@@ -298,11 +313,11 @@ internal fun DebtsTabPartyCard(
 
                 Column(
                     modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                    verticalArrangement = Arrangement.spacedBy(DiwaniSpacing.xs)
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        horizontalArrangement = Arrangement.spacedBy(DiwaniSpacing.sm)
                     ) {
                         Text(
                             text = party.name,
@@ -315,15 +330,15 @@ internal fun DebtsTabPartyCard(
                         )
                         if (summary.hasOverdue) {
                             Surface(
-                                color = DiwaniRed.copy(alpha = 0.14f),
-                                shape = RoundedCornerShape(6.dp)
+                                color = DiwaniDelay.copy(alpha = 0.14f),
+                                shape = CircleShape
                             ) {
                                 Text(
                                     text = "متأخر",
                                     fontSize = 10.sp,
                                     fontWeight = FontWeight.Bold,
-                                    color = DiwaniRed,
-                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                    color = DiwaniDelay,
+                                    modifier = Modifier.padding(horizontal = DiwaniSpacing.sm, vertical = DiwaniSpacing.xs)
                                 )
                             }
                         }
@@ -347,33 +362,33 @@ internal fun DebtsTabPartyCard(
 
                     if (showPaymentSummary) {
                         Row(
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            horizontalArrangement = Arrangement.spacedBy(DiwaniSpacing.sm),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Surface(
                                 color = DiwaniTeal.copy(alpha = 0.10f),
-                                shape = RoundedCornerShape(8.dp),
-                                border = BorderStroke(1.dp, DiwaniTeal.copy(alpha = 0.25f))
+                                shape = MaterialTheme.shapes.small,
+                                border = BorderStroke(DiwaniSizes.borderWidth, DiwaniTeal.copy(alpha = 0.25f))
                             ) {
                                 Text(
                                     text = "إعطاء الدين: ${summary.creditCount}",
                                     fontSize = 11.sp,
                                     fontWeight = FontWeight.SemiBold,
                                     color = DiwaniTeal,
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                                    modifier = Modifier.padding(horizontal = DiwaniSpacing.sm, vertical = DiwaniSpacing.xs)
                                 )
                             }
                             Surface(
                                 color = DiwaniRed.copy(alpha = 0.10f),
-                                shape = RoundedCornerShape(8.dp),
-                                border = BorderStroke(1.dp, DiwaniRed.copy(alpha = 0.25f))
+                                shape = MaterialTheme.shapes.small,
+                                border = BorderStroke(DiwaniSizes.borderWidth, DiwaniRed.copy(alpha = 0.25f))
                             ) {
                                 Text(
                                     text = "تسديد الدين: ${summary.paymentsCount}",
                                     fontSize = 11.sp,
                                     fontWeight = FontWeight.SemiBold,
                                     color = DiwaniRed,
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                                    modifier = Modifier.padding(horizontal = DiwaniSpacing.sm, vertical = DiwaniSpacing.xs)
                                 )
                             }
                         }
@@ -382,7 +397,7 @@ internal fun DebtsTabPartyCard(
 
                 Box(
                     modifier = Modifier
-                        .size(44.dp)
+                        .size(DiwaniSizes.avatar)
                         .clip(CircleShape)
                         .background(MaterialTheme.colorScheme.primaryContainer),
                     contentAlignment = Alignment.Center
@@ -396,12 +411,18 @@ internal fun DebtsTabPartyCard(
                 }
             }
 
-            AnimatedVisibility(visible = expanded) {
+            AnimatedVisibility(
+                visible = expanded,
+                enter = fadeIn(tween(DiwaniMotion.normal, easing = DiwaniMotion.easeOut)) +
+                    expandVertically(tween(DiwaniMotion.slow, easing = DiwaniMotion.easeOut)),
+                exit = fadeOut(tween(DiwaniMotion.fast, easing = DiwaniMotion.easeOut)) +
+                    shrinkVertically(tween(DiwaniMotion.fast, easing = DiwaniMotion.easeOut))
+            ) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(top = 10.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                        .padding(top = DiwaniSpacing.md),
+                    verticalArrangement = Arrangement.spacedBy(DiwaniSpacing.sm)
                 ) {
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     if (summary.partyDebts.isEmpty()) {
@@ -472,22 +493,22 @@ internal fun PersonsTabPartyCard(
         modifier = Modifier
             .fillMaxWidth()
             .testTag("party_card_${party.id}"),
-        shape = RoundedCornerShape(16.dp),
+        shape = MaterialTheme.shapes.medium,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+        border = BorderStroke(DiwaniSizes.borderWidth, MaterialTheme.colorScheme.outlineVariant)
     ) {
         Column(
-            modifier = Modifier.padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            modifier = Modifier.padding(DiwaniSpacing.lg),
+            verticalArrangement = Arrangement.spacedBy(DiwaniSpacing.md)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                horizontalArrangement = Arrangement.spacedBy(DiwaniSpacing.md)
             ) {
                 Column(
                     modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                    verticalArrangement = Arrangement.spacedBy(DiwaniSpacing.xs)
                 ) {
                     Text(
                         text = party.name,
@@ -541,7 +562,7 @@ internal fun PersonsTabPartyCard(
 
                 Box(
                     modifier = Modifier
-                        .size(48.dp)
+                        .size(DiwaniSizes.avatar)
                         .clip(CircleShape)
                         .background(MaterialTheme.colorScheme.primaryContainer),
                     contentAlignment = Alignment.Center
@@ -577,7 +598,7 @@ internal fun PersonsTabPartyCard(
                 PersonCardActionPill(
                     icon = Icons.Default.Share,
                     label = "رابط الديون",
-                    tint = Color(0xFF0284C7),
+                    tint = DiwaniBlue,
                     onClick = onShareLink,
                     modifier = Modifier.testTag("quick_share_link_${party.id}")
                 )
@@ -603,11 +624,11 @@ private fun PersonCardActionPill(
 ) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(4.dp),
+        verticalArrangement = Arrangement.spacedBy(DiwaniSpacing.xs),
         modifier = modifier
-            .clip(RoundedCornerShape(10.dp))
+            .clip(MaterialTheme.shapes.small)
             .clickable(onClick = onClick)
-            .padding(horizontal = 6.dp, vertical = 4.dp)
+            .padding(horizontal = DiwaniSpacing.sm, vertical = DiwaniSpacing.xs)
     ) {
         Box(
             modifier = Modifier
@@ -620,7 +641,7 @@ private fun PersonCardActionPill(
                 imageVector = icon,
                 contentDescription = label,
                 tint = tint,
-                modifier = Modifier.size(20.dp)
+                modifier = Modifier.size(DiwaniSizes.iconSm)
             )
         }
         Text(

@@ -18,6 +18,8 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusManager
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -171,31 +173,31 @@ fun PartyDetailsScreen(
     ) {
         LazyColumn(
             modifier = Modifier
-                .widthIn(max = 760.dp)
+                .widthIn(max = DiwaniSizes.contentMaxWidth)
                 .fillMaxSize()
                 .testTag("party_details_list"),
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            contentPadding = PaddingValues(DiwaniSpacing.lg),
+            verticalArrangement = Arrangement.spacedBy(DiwaniSpacing.md)
         ) {
             // Header Card (Screenshots 5 & 7: 3 summary cards + actions)
             item(key = "party_header") {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(18.dp),
+                    shape = MaterialTheme.shapes.medium,
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                    border = BorderStroke(DiwaniSizes.borderWidth, MaterialTheme.colorScheme.outlineVariant)
                 ) {
                     Column(
-                        modifier = Modifier.padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                        modifier = Modifier.padding(DiwaniSpacing.lg),
+                        verticalArrangement = Arrangement.spacedBy(DiwaniSpacing.md)
                     ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            horizontalArrangement = Arrangement.spacedBy(DiwaniSpacing.sm)
                         ) {
                             IconButton(
                                 onClick = onBack,
-                                modifier = Modifier.size(48.dp)
+                                modifier = Modifier.size(DiwaniSizes.touchTarget)
                             ) {
                                 Icon(
                                     imageVector = Icons.AutoMirrored.Filled.ArrowBack,
@@ -237,7 +239,7 @@ fun PartyDetailsScreen(
                             IconButton(
                                 onClick = onExportPartyPdf,
                                 modifier = Modifier
-                                    .size(48.dp)
+                                    .size(DiwaniSizes.touchTarget)
                                     .testTag("export_party_pdf_btn")
                             ) {
                                 Icon(
@@ -250,7 +252,7 @@ fun PartyDetailsScreen(
                             IconButton(
                                 onClick = { showEditPartyDialog = true },
                                 modifier = Modifier
-                                    .size(48.dp)
+                                    .size(DiwaniSizes.touchTarget)
                                     .testTag("edit_party_btn")
                             ) {
                                 Icon(
@@ -264,22 +266,22 @@ fun PartyDetailsScreen(
                         // 2 Side-by-Side Cards: ↑ إعطاء الدين & ↓ تسديد الدين (Screenshot 7)
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            horizontalArrangement = Arrangement.spacedBy(DiwaniSpacing.md)
                         ) {
                             Surface(
                                 modifier = Modifier.weight(1f),
-                                shape = RoundedCornerShape(14.dp),
+                                shape = MaterialTheme.shapes.medium,
                                 color = DiwaniTeal.copy(alpha = 0.09f),
-                                border = BorderStroke(1.dp, DiwaniTeal.copy(alpha = 0.28f))
+                                border = BorderStroke(DiwaniSizes.borderWidth, DiwaniTeal.copy(alpha = 0.28f))
                             ) {
                                 Column(
-                                    modifier = Modifier.padding(12.dp),
+                                    modifier = Modifier.padding(DiwaniSpacing.md),
                                     horizontalAlignment = Alignment.CenterHorizontally,
-                                    verticalArrangement = Arrangement.spacedBy(3.dp)
+                                    verticalArrangement = Arrangement.spacedBy(DiwaniSpacing.xs)
                                 ) {
                                     Row(
                                         verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                        horizontalArrangement = Arrangement.spacedBy(DiwaniSpacing.xs)
                                     ) {
                                         Icon(
                                             Icons.AutoMirrored.Filled.TrendingUp,
@@ -320,18 +322,18 @@ fun PartyDetailsScreen(
 
                             Surface(
                                 modifier = Modifier.weight(1f),
-                                shape = RoundedCornerShape(14.dp),
+                                shape = MaterialTheme.shapes.medium,
                                 color = DiwaniRed.copy(alpha = 0.09f),
-                                border = BorderStroke(1.dp, DiwaniRed.copy(alpha = 0.28f))
+                                border = BorderStroke(DiwaniSizes.borderWidth, DiwaniRed.copy(alpha = 0.28f))
                             ) {
                                 Column(
-                                    modifier = Modifier.padding(12.dp),
+                                    modifier = Modifier.padding(DiwaniSpacing.md),
                                     horizontalAlignment = Alignment.CenterHorizontally,
-                                    verticalArrangement = Arrangement.spacedBy(3.dp)
+                                    verticalArrangement = Arrangement.spacedBy(DiwaniSpacing.xs)
                                 ) {
                                     Row(
                                         verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                        horizontalArrangement = Arrangement.spacedBy(DiwaniSpacing.xs)
                                     ) {
                                         Icon(
                                             Icons.AutoMirrored.Filled.TrendingDown,
@@ -374,14 +376,14 @@ fun PartyDetailsScreen(
                         // Full-Width Net Balance Card (Screenshot 7: الرصيد الصافي)
                         Surface(
                             modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(14.dp),
+                            shape = MaterialTheme.shapes.medium,
                             color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f),
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f))
+                            border = BorderStroke(DiwaniSizes.borderWidth, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f))
                         ) {
                             Column(
-                                modifier = Modifier.padding(12.dp),
+                                modifier = Modifier.padding(DiwaniSpacing.md),
                                 horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(2.dp)
+                                verticalArrangement = Arrangement.spacedBy(DiwaniSpacing.xs)
                             ) {
                                 Text(
                                     text = "الرصيد الصافي",
@@ -422,35 +424,35 @@ fun PartyDetailsScreen(
             item(key = "party_actions") {
                 Column(
                     modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                    verticalArrangement = Arrangement.spacedBy(DiwaniSpacing.sm)
                 ) {
                     Button(
                         onClick = onAddDebtForParty,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .heightIn(min = 48.dp)
+                            .heightIn(min = DiwaniSizes.touchTarget)
                             .testTag("add_debt_for_party_btn"),
-                        shape = RoundedCornerShape(12.dp)
+                        shape = MaterialTheme.shapes.small
                     ) {
                         Icon(Icons.Default.Add, contentDescription = null)
-                        Spacer(Modifier.width(6.dp))
+                        Spacer(Modifier.width(DiwaniSpacing.sm))
                         Text("إضافة دين جديد لـ ${party.name}")
                     }
 
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        horizontalArrangement = Arrangement.spacedBy(DiwaniSpacing.sm)
                     ) {
                         OutlinedButton(
                             onClick = { shareTextStatement() },
                             modifier = Modifier
                                 .weight(1f)
-                                .heightIn(min = 48.dp)
+                                .heightIn(min = DiwaniSizes.touchTarget)
                                 .testTag("share_statement_btn"),
-                            shape = RoundedCornerShape(12.dp)
+                            shape = MaterialTheme.shapes.small
                         ) {
                             Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(Modifier.width(6.dp))
+                            Spacer(Modifier.width(DiwaniSpacing.sm))
                             Text("مشاركة كشف")
                         }
 
@@ -459,12 +461,12 @@ fun PartyDetailsScreen(
                             colors = ButtonDefaults.outlinedButtonColors(contentColor = DiwaniRed),
                             modifier = Modifier
                                 .weight(1f)
-                                .heightIn(min = 48.dp)
+                                .heightIn(min = DiwaniSizes.touchTarget)
                                 .testTag("delete_party_btn"),
-                            shape = RoundedCornerShape(12.dp)
+                            shape = MaterialTheme.shapes.small
                         ) {
                             Icon(Icons.Default.DeleteOutline, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(Modifier.width(6.dp))
+                            Spacer(Modifier.width(DiwaniSpacing.sm))
                             Text("نقل للسلة")
                         }
                     }
@@ -475,17 +477,17 @@ fun PartyDetailsScreen(
             item(key = "share_customer_card") {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(16.dp),
+                    shape = MaterialTheme.shapes.medium,
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                    border = BorderStroke(DiwaniSizes.borderWidth, MaterialTheme.colorScheme.outlineVariant)
                 ) {
                     Column(
-                        modifier = Modifier.padding(14.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                        modifier = Modifier.padding(DiwaniSpacing.lg),
+                        verticalArrangement = Arrangement.spacedBy(DiwaniSpacing.md)
                     ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            horizontalArrangement = Arrangement.spacedBy(DiwaniSpacing.sm)
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Link,
@@ -509,13 +511,13 @@ fun PartyDetailsScreen(
 
                         Surface(
                             color = MaterialTheme.colorScheme.surfaceVariant,
-                            shape = RoundedCornerShape(10.dp),
+                            shape = MaterialTheme.shapes.small,
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(horizontal = 12.dp, vertical = 6.dp),
+                                    .padding(horizontal = DiwaniSpacing.md, vertical = DiwaniSpacing.sm),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
@@ -531,7 +533,7 @@ fun PartyDetailsScreen(
                                         clipboard.setPrimaryClip(ClipData.newPlainText("رمز الزبون", party.shareCode))
                                         Toast.makeText(context, "تم نسخ الرمز المرجعي", Toast.LENGTH_SHORT).show()
                                     },
-                                    modifier = Modifier.size(44.dp)
+                                    modifier = Modifier.size(DiwaniSizes.avatar)
                                 ) {
                                     Icon(
                                         Icons.Default.ContentCopy,
@@ -544,7 +546,7 @@ fun PartyDetailsScreen(
 
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            horizontalArrangement = Arrangement.spacedBy(DiwaniSpacing.sm)
                         ) {
                             Button(
                                 onClick = onOpenCustomerPreview,
@@ -552,10 +554,10 @@ fun PartyDetailsScreen(
                                     .weight(1f)
                                     .height(52.dp)
                                     .testTag("open_customer_preview_btn"),
-                                shape = RoundedCornerShape(12.dp)
+                                shape = MaterialTheme.shapes.small
                             ) {
                                 Icon(Icons.Default.Visibility, contentDescription = null, modifier = Modifier.size(18.dp))
-                                Spacer(Modifier.width(6.dp))
+                                Spacer(Modifier.width(DiwaniSpacing.sm))
                                 Text("عرض البطاقة", fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
 
@@ -564,10 +566,10 @@ fun PartyDetailsScreen(
                                 modifier = Modifier
                                     .weight(1f)
                                     .height(52.dp),
-                                shape = RoundedCornerShape(12.dp)
+                                shape = MaterialTheme.shapes.small
                             ) {
                                 Icon(Icons.Default.PictureAsPdf, contentDescription = null, modifier = Modifier.size(18.dp))
-                                Spacer(Modifier.width(6.dp))
+                                Spacer(Modifier.width(DiwaniSpacing.sm))
                                 Text("تصدير PDF", fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                         }
@@ -583,12 +585,12 @@ fun PartyDetailsScreen(
                 item(key = "collaterals") {
                     Card(
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(16.dp),
+                        shape = MaterialTheme.shapes.medium,
                         colors = CardDefaults.cardColors(containerColor = DiwaniGold.copy(alpha = 0.12f))
                     ) {
                         Column(
-                            modifier = Modifier.padding(14.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                            modifier = Modifier.padding(DiwaniSpacing.lg),
+                            verticalArrangement = Arrangement.spacedBy(DiwaniSpacing.sm)
                         ) {
                             Text(
                                 text = "الرهونات والضمانات المحتجزة",
@@ -608,7 +610,7 @@ fun PartyDetailsScreen(
                                     )
                                     TextButton(
                                         onClick = { onReturnCollateral(d) },
-                                        modifier = Modifier.heightIn(min = 48.dp)
+                                        modifier = Modifier.heightIn(min = DiwaniSizes.touchTarget)
                                     ) {
                                         Text("إرجاع الرهن")
                                     }
@@ -632,13 +634,13 @@ fun PartyDetailsScreen(
                 item(key = "no_debts") {
                     Card(
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(16.dp),
+                        shape = MaterialTheme.shapes.medium,
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
                     ) {
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(24.dp),
+                                .padding(DiwaniSpacing.xxl),
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
                             Text(
@@ -660,13 +662,13 @@ fun PartyDetailsScreen(
 
                     Card(
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(16.dp),
+                        shape = MaterialTheme.shapes.medium,
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                        border = BorderStroke(DiwaniSizes.borderWidth, MaterialTheme.colorScheme.outlineVariant)
                     ) {
                         Column(
-                            modifier = Modifier.padding(14.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                            modifier = Modifier.padding(DiwaniSpacing.lg),
+                            verticalArrangement = Arrangement.spacedBy(DiwaniSpacing.sm)
                         ) {
                             // Top row: Badge + Amount + Edit + Delete (Screenshot 7)
                             Row(
@@ -675,34 +677,34 @@ fun PartyDetailsScreen(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Row(
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(DiwaniSpacing.sm),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Surface(
                                         color = (if (isCredit) DiwaniTeal else DiwaniRed).copy(alpha = 0.14f),
-                                        shape = RoundedCornerShape(8.dp),
-                                        border = BorderStroke(1.dp, (if (isCredit) DiwaniTeal else DiwaniRed).copy(alpha = 0.3f))
+                                        shape = MaterialTheme.shapes.small,
+                                        border = BorderStroke(DiwaniSizes.borderWidth, (if (isCredit) DiwaniTeal else DiwaniRed).copy(alpha = 0.3f))
                                     ) {
                                         Text(
                                             text = if (isCredit) "↑ إعطاء الدين" else "↓ دين علينا",
                                             fontSize = 12.sp,
                                             fontWeight = FontWeight.Bold,
                                             color = if (isCredit) DiwaniTeal else DiwaniRed,
-                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                            modifier = Modifier.padding(horizontal = DiwaniSpacing.sm, vertical = DiwaniSpacing.xs)
                                         )
                                     }
 
                                     if (isOverdue) {
                                         Surface(
                                             color = DiwaniRed.copy(alpha = 0.14f),
-                                            shape = RoundedCornerShape(8.dp)
+                                            shape = MaterialTheme.shapes.small
                                         ) {
                                             Text(
                                                 text = "متأخر >90 يوم",
                                                 fontSize = 11.sp,
                                                 fontWeight = FontWeight.Bold,
                                                 color = DiwaniRed,
-                                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp)
+                                                modifier = Modifier.padding(horizontal = DiwaniSpacing.sm, vertical = DiwaniSpacing.xs)
                                             )
                                         }
                                     }
@@ -712,7 +714,7 @@ fun PartyDetailsScreen(
                                     IconButton(
                                         onClick = { onEditDebt(debt) },
                                         modifier = Modifier
-                                            .size(44.dp)
+                                            .size(DiwaniSizes.avatar)
                                             .testTag("edit_debt_btn_${debt.id}")
                                     ) {
                                         Icon(
@@ -724,7 +726,7 @@ fun PartyDetailsScreen(
                                     IconButton(
                                         onClick = { debtToDelete = debt },
                                         modifier = Modifier
-                                            .size(44.dp)
+                                            .size(DiwaniSizes.avatar)
                                             .testTag("delete_debt_btn_${debt.id}")
                                     ) {
                                         Icon(
@@ -783,10 +785,10 @@ fun PartyDetailsScreen(
                             )
 
                             // Date + Exact Timestamp + Recorder badge (Screenshot 7)
-                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Column(verticalArrangement = Arrangement.spacedBy(DiwaniSpacing.xs)) {
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                    horizontalArrangement = Arrangement.spacedBy(DiwaniSpacing.sm)
                                 ) {
                                     Icon(
                                         Icons.Default.CalendarMonth,
@@ -802,7 +804,7 @@ fun PartyDetailsScreen(
                                 }
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                    horizontalArrangement = Arrangement.spacedBy(DiwaniSpacing.sm)
                                 ) {
                                     Icon(
                                         Icons.Default.Schedule,
@@ -818,12 +820,12 @@ fun PartyDetailsScreen(
                                 }
                                 Surface(
                                     color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
-                                    shape = RoundedCornerShape(8.dp)
+                                    shape = MaterialTheme.shapes.small
                                 ) {
                                     Row(
-                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                        modifier = Modifier.padding(horizontal = DiwaniSpacing.sm, vertical = DiwaniSpacing.xs),
                                         verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                        horizontalArrangement = Arrangement.spacedBy(DiwaniSpacing.xs)
                                     ) {
                                         Icon(
                                             Icons.Default.Person,
@@ -844,14 +846,14 @@ fun PartyDetailsScreen(
                             if (!debt.note.isNullOrBlank()) {
                                 Surface(
                                     color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f),
-                                    shape = RoundedCornerShape(10.dp),
+                                    shape = MaterialTheme.shapes.small,
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
                                     Text(
                                         text = "ملاحظة: ${debt.note}",
                                         fontSize = 13.sp,
                                         color = MaterialTheme.colorScheme.onSurface,
-                                        modifier = Modifier.padding(10.dp)
+                                        modifier = Modifier.padding(DiwaniSpacing.md)
                                     )
                                 }
                             }
@@ -870,15 +872,15 @@ fun PartyDetailsScreen(
                             if (remaining > 0) {
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    horizontalArrangement = Arrangement.spacedBy(DiwaniSpacing.sm)
                                 ) {
                                     Button(
                                         onClick = { debtForPayment = debt to remaining },
                                         modifier = Modifier
                                             .weight(1.2f)
-                                            .heightIn(min = 48.dp)
+                                            .heightIn(min = DiwaniSizes.touchTarget)
                                             .testTag("record_pay_btn_${debt.id}"),
-                                        shape = RoundedCornerShape(10.dp)
+                                        shape = MaterialTheme.shapes.small
                                     ) {
                                         Text("تسجيل دفعة")
                                     }
@@ -887,16 +889,16 @@ fun PartyDetailsScreen(
                                             onClick = { debtForWhatsApp = debt to remaining },
                                             modifier = Modifier
                                                 .weight(1f)
-                                                .heightIn(min = 48.dp)
+                                                .heightIn(min = DiwaniSizes.touchTarget)
                                                 .testTag("reminder_templates_btn_${debt.id}"),
-                                            shape = RoundedCornerShape(10.dp)
+                                            shape = MaterialTheme.shapes.small
                                         ) {
                                             Icon(
                                                 imageVector = Icons.AutoMirrored.Filled.Message,
                                                 contentDescription = null,
                                                 modifier = Modifier.size(16.dp)
                                             )
-                                            Spacer(Modifier.width(4.dp))
+                                            Spacer(Modifier.width(DiwaniSpacing.xs))
                                             Text("تذكير")
                                         }
                                     }
@@ -904,7 +906,7 @@ fun PartyDetailsScreen(
                             }
 
                             if (debtPayments.isNotEmpty()) {
-                                HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
+                                HorizontalDivider(modifier = Modifier.padding(vertical = DiwaniSpacing.xs))
                                 Text(
                                     text = "الدفعات المسجلة (${debtPayments.size})",
                                     fontSize = 12.sp,
@@ -941,7 +943,7 @@ fun PartyDetailsScreen(
                                         IconButton(
                                             onClick = { paymentToDelete = p },
                                             modifier = Modifier
-                                                .size(48.dp)
+                                                .size(DiwaniSizes.touchTarget)
                                                 .testTag("delete_payment_btn_${p.id}")
                                         ) {
                                             Icon(
@@ -958,7 +960,7 @@ fun PartyDetailsScreen(
                 }
             }
 
-            item(key = "spacer") { Spacer(Modifier.height(16.dp)) }
+            item(key = "spacer") { Spacer(Modifier.height(DiwaniSpacing.lg)) }
         }
     }
 
@@ -1073,6 +1075,10 @@ private fun PaymentDialog(
     onConfirm: (amount: Double, exchangeRate: Double?) -> Unit
 ) {
     val focusManager = LocalFocusManager.current
+    val amountFocusRequester = remember { FocusRequester() }
+    LaunchedEffect(Unit) {
+        amountFocusRequester.requestFocus()
+    }
     var amountText by remember(debt.id) { mutableStateOf("") }
     var exchangeRateText by remember(debt.id, defaultExchangeRate) {
         mutableStateOf(if (defaultExchangeRate > 0.0) defaultExchangeRate.toLong().toString() else "")
@@ -1087,17 +1093,32 @@ private fun PaymentDialog(
         PaymentError.EXCEEDS_REMAINING -> "المبلغ أكبر من المتبقي حالياً"
         PaymentError.EMPTY, null -> null
     }
+    // The amount field must look active even before it is focused. Error colors still win
+    // when validation fails, and the container stays solid in both light and dark themes.
     val fieldColors = OutlinedTextFieldDefaults.colors(
-        unfocusedBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.55f),
         focusedBorderColor = MaterialTheme.colorScheme.primary,
-        errorBorderColor = MaterialTheme.colorScheme.error
+        unfocusedBorderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.75f),
+        focusedLabelColor = MaterialTheme.colorScheme.primary,
+        unfocusedLabelColor = MaterialTheme.colorScheme.primary,
+        focusedTextColor = MaterialTheme.colorScheme.onSurface,
+        unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
+        focusedPlaceholderColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        unfocusedPlaceholderColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+        unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+        cursorColor = MaterialTheme.colorScheme.primary,
+        errorBorderColor = MaterialTheme.colorScheme.error,
+        errorLabelColor = MaterialTheme.colorScheme.error,
+        errorTextColor = MaterialTheme.colorScheme.error,
+        errorPlaceholderColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        errorContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest
     )
 
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("تسجيل دفعة سداد", fontWeight = FontWeight.Bold) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(DiwaniSpacing.md)) {
                 Text(
                     text = "المتبقي حالياً: ${formatAmount(remaining, debt.currency)}",
                     fontSize = 13.sp,
@@ -1132,8 +1153,9 @@ private fun PaymentDialog(
                     singleLine = true,
                     modifier = Modifier
                         .fillMaxWidth()
+                        .focusRequester(amountFocusRequester)
                         .testTag("payment_amount_input"),
-                    shape = RoundedCornerShape(12.dp),
+                    shape = MaterialTheme.shapes.small,
                     colors = fieldColors
                 )
 
@@ -1151,7 +1173,7 @@ private fun PaymentDialog(
                         modifier = Modifier
                             .fillMaxWidth()
                             .testTag("exchange_rate_payment_input"),
-                        shape = RoundedCornerShape(12.dp),
+                        shape = MaterialTheme.shapes.small,
                         colors = fieldColors
                     )
                 }
@@ -1171,14 +1193,14 @@ private fun PaymentDialog(
                 },
                 enabled = validation.amount != null && !saving,
                 modifier = Modifier
-                    .heightIn(min = 48.dp)
+                    .heightIn(min = DiwaniSizes.touchTarget)
                     .testTag("save_payment_btn")
             ) {
                 Text("حفظ الدفعة")
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 48.dp)) {
+            TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = DiwaniSizes.touchTarget)) {
                 Text("إلغاء")
             }
         }
@@ -1208,22 +1230,22 @@ private fun WhatsAppTemplateDialog(
         onDismissRequest = onDismiss,
         title = { Text("إرسال تذكير لطيف", fontWeight = FontWeight.Bold) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(DiwaniSpacing.md)) {
                 if (isFridayBlocked) {
                     Surface(
                         color = DiwaniGold.copy(alpha = 0.16f),
-                        shape = RoundedCornerShape(10.dp)
+                        shape = MaterialTheme.shapes.small
                     ) {
                         Text(
                             text = "تنبيه: اليوم هو الجمعة، وميزة احترام يوم الجمعة مفعلة في الإعدادات.",
                             fontSize = 12.sp,
                             color = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.padding(10.dp)
+                            modifier = Modifier.padding(DiwaniSpacing.md)
                         )
                     }
                 }
 
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(DiwaniSpacing.sm)) {
                     templates.forEachIndexed { idx, tpl ->
                         FilterChip(
                             selected = messageText == tpl,
@@ -1241,7 +1263,7 @@ private fun WhatsAppTemplateDialog(
                         .fillMaxWidth()
                         .height(140.dp)
                         .testTag("reminder_msg_input"),
-                    shape = RoundedCornerShape(12.dp)
+                    shape = MaterialTheme.shapes.small
                 )
             }
         },
@@ -1270,14 +1292,14 @@ private fun WhatsAppTemplateDialog(
                     }
                 },
                 modifier = Modifier
-                    .heightIn(min = 48.dp)
+                    .heightIn(min = DiwaniSizes.touchTarget)
                     .testTag("send_whatsapp_btn")
             ) {
                 Text("إرسال واتساب")
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 48.dp)) {
+            TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = DiwaniSizes.touchTarget)) {
                 Text("إغلاق")
             }
         }

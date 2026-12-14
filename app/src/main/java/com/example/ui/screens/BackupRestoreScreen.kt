@@ -26,6 +26,8 @@ import androidx.core.content.FileProvider
 import com.example.data.BackupPreview
 import com.example.ui.theme.DiwaniGold
 import com.example.ui.theme.DiwaniRed
+import com.example.ui.theme.DiwaniSizes
+import com.example.ui.theme.DiwaniSpacing
 import com.example.ui.theme.DiwaniTeal
 import java.io.File
 
@@ -134,11 +136,11 @@ fun BackupRestoreScreen(
     ) {
         Column(
             modifier = Modifier
-                .widthIn(max = 760.dp)
+                .widthIn(max = DiwaniSizes.contentMaxWidth)
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+                .padding(DiwaniSpacing.lg),
+            verticalArrangement = Arrangement.spacedBy(DiwaniSpacing.lg)
         ) {
             Text(
                 text = "النسخ الاحتياطي والاستعادة",
@@ -150,12 +152,12 @@ fun BackupRestoreScreen(
             // Export Section
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
+                shape = MaterialTheme.shapes.medium,
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
             ) {
                 Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                    modifier = Modifier.padding(DiwaniSpacing.lg),
+                    verticalArrangement = Arrangement.spacedBy(DiwaniSpacing.md)
                 ) {
                     Text(
                         text = "تصدير البيانات",
@@ -177,12 +179,12 @@ fun BackupRestoreScreen(
                         },
                         modifier = Modifier
                             .fillMaxWidth()
-                            .heightIn(min = 48.dp)
+                            .heightIn(min = DiwaniSizes.touchTarget)
                             .testTag("export_csv_btn"),
-                        shape = RoundedCornerShape(12.dp)
+                        shape = MaterialTheme.shapes.small
                     ) {
                         Icon(Icons.Default.TableChart, contentDescription = null)
-                        Spacer(Modifier.width(8.dp))
+                        Spacer(Modifier.width(DiwaniSpacing.sm))
                         Text("تصدير كملف Excel (.csv)")
                     }
 
@@ -194,12 +196,12 @@ fun BackupRestoreScreen(
                         },
                         modifier = Modifier
                             .fillMaxWidth()
-                            .heightIn(min = 48.dp)
+                            .heightIn(min = DiwaniSizes.touchTarget)
                             .testTag("export_db3_btn"),
-                        shape = RoundedCornerShape(12.dp)
+                        shape = MaterialTheme.shapes.small
                     ) {
                         Icon(Icons.Default.Storage, contentDescription = null)
-                        Spacer(Modifier.width(8.dp))
+                        Spacer(Modifier.width(DiwaniSpacing.sm))
                         Text("تصدير كقاعدة بيانات (.db3)")
                     }
 
@@ -211,12 +213,12 @@ fun BackupRestoreScreen(
                         },
                         modifier = Modifier
                             .fillMaxWidth()
-                            .heightIn(min = 48.dp)
+                            .heightIn(min = DiwaniSizes.touchTarget)
                             .testTag("export_backup_btn"),
-                        shape = RoundedCornerShape(12.dp)
+                        shape = MaterialTheme.shapes.small
                     ) {
                         Icon(Icons.Default.DataObject, contentDescription = null)
-                        Spacer(Modifier.width(8.dp))
+                        Spacer(Modifier.width(DiwaniSpacing.sm))
                         Text("تصدير كملف JSON الشامل (.json)")
                     }
                 }
@@ -225,12 +227,12 @@ fun BackupRestoreScreen(
             // Import Section
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
+                shape = MaterialTheme.shapes.medium,
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
             ) {
                 Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                    modifier = Modifier.padding(DiwaniSpacing.lg),
+                    verticalArrangement = Arrangement.spacedBy(DiwaniSpacing.md)
                 ) {
                     Text(
                         text = "استيراد واسترجاع البيانات",
@@ -246,18 +248,18 @@ fun BackupRestoreScreen(
 
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        horizontalArrangement = Arrangement.spacedBy(DiwaniSpacing.sm)
                     ) {
                         OutlinedButton(
                             onClick = { db3FilePickerLauncher.launch(arrayOf("*/*")) },
                             modifier = Modifier
                                 .weight(1f)
-                                .heightIn(min = 48.dp)
+                                .heightIn(min = DiwaniSizes.touchTarget)
                                 .testTag("select_db3_file_btn"),
-                            shape = RoundedCornerShape(12.dp)
+                            shape = MaterialTheme.shapes.small
                         ) {
                             Icon(Icons.Default.FolderOpen, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(Modifier.width(4.dp))
+                            Spacer(Modifier.width(DiwaniSpacing.xs))
                             Text("اختيار .db3")
                         }
 
@@ -265,12 +267,12 @@ fun BackupRestoreScreen(
                             onClick = { textFilePickerLauncher.launch(arrayOf("*/*")) },
                             modifier = Modifier
                                 .weight(1f)
-                                .heightIn(min = 48.dp)
+                                .heightIn(min = DiwaniSizes.touchTarget)
                                 .testTag("select_backup_file_btn"),
-                            shape = RoundedCornerShape(12.dp)
+                            shape = MaterialTheme.shapes.small
                         ) {
                             Icon(Icons.Default.UploadFile, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(Modifier.width(4.dp))
+                            Spacer(Modifier.width(DiwaniSpacing.xs))
                             Text("اختيار JSON/CSV")
                         }
                     }
@@ -280,12 +282,12 @@ fun BackupRestoreScreen(
             if (importProgress != null) {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(16.dp),
+                    shape = MaterialTheme.shapes.medium,
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
                 ) {
                     Column(
-                        modifier = Modifier.padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                        modifier = Modifier.padding(DiwaniSpacing.lg),
+                        verticalArrangement = Arrangement.spacedBy(DiwaniSpacing.sm)
                     ) {
                         val (done, total) = importProgress
                         val pct = if (total > 0) (done.toFloat() / total.toFloat()).coerceIn(0f, 1f) else 0f
@@ -306,12 +308,12 @@ fun BackupRestoreScreen(
             preview?.let { info ->
                 Card(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(16.dp),
+                    shape = MaterialTheme.shapes.medium,
                     colors = CardDefaults.cardColors(containerColor = DiwaniTeal.copy(alpha = 0.1f))
                 ) {
                     Column(
-                        modifier = Modifier.padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                        modifier = Modifier.padding(DiwaniSpacing.lg),
+                        verticalArrangement = Arrangement.spacedBy(DiwaniSpacing.md)
                     ) {
                         Text(
                             text = "معاينة النسخة الاحتياطية",
@@ -340,39 +342,39 @@ fun BackupRestoreScreen(
 
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            horizontalArrangement = Arrangement.spacedBy(DiwaniSpacing.sm)
                         ) {
                             FilterChip(
                                 selected = importMode == "merge",
                                 onClick = { importMode = "merge" },
                                 label = { Text("دمج مع الحالية") },
-                                modifier = Modifier.weight(1f).heightIn(min = 48.dp)
+                                modifier = Modifier.weight(1f).heightIn(min = DiwaniSizes.touchTarget)
                             )
                             FilterChip(
                                 selected = importMode == "replace",
                                 onClick = { importMode = "replace" },
                                 label = { Text("استبدال كامل") },
-                                modifier = Modifier.weight(1f).heightIn(min = 48.dp)
+                                modifier = Modifier.weight(1f).heightIn(min = DiwaniSizes.touchTarget)
                             )
                         }
 
                         if (importMode == "replace") {
                             Surface(
                                 color = DiwaniGold.copy(alpha = 0.16f),
-                                shape = RoundedCornerShape(10.dp)
+                                shape = MaterialTheme.shapes.small
                             ) {
                                 Text(
                                     text = "تحذير: وضع الاستبدال الكامل سيحذف البيانات الحالية قبل استيراد النسخة.",
                                     fontSize = 12.sp,
                                     color = MaterialTheme.colorScheme.onSurface,
-                                    modifier = Modifier.padding(10.dp)
+                                    modifier = Modifier.padding(DiwaniSpacing.md)
                                 )
                             }
                         }
 
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            horizontalArrangement = Arrangement.spacedBy(DiwaniSpacing.sm)
                         ) {
                             OutlinedButton(
                                 onClick = {
@@ -381,7 +383,7 @@ fun BackupRestoreScreen(
                                     pendingDb3Uri = null
                                     pendingKind = null
                                 },
-                                modifier = Modifier.weight(1f).heightIn(min = 48.dp)
+                                modifier = Modifier.weight(1f).heightIn(min = DiwaniSizes.touchTarget)
                             ) {
                                 Text("إلغاء")
                             }
@@ -427,7 +429,7 @@ fun BackupRestoreScreen(
                                 },
                                 modifier = Modifier
                                     .weight(1f)
-                                    .heightIn(min = 48.dp)
+                                    .heightIn(min = DiwaniSizes.touchTarget)
                                     .testTag("confirm_import_btn")
                             ) {
                                 Text("تأكيد الاستيراد")

@@ -9,7 +9,6 @@ import android.widget.Toast
 import androidx.core.content.ContextCompat
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
@@ -30,6 +29,8 @@ import com.example.ui.components.AddDebtDialog
 import com.example.ui.components.AddPartyDialog
 import com.example.ui.screens.*
 import com.example.ui.theme.DiwaniRed
+import com.example.ui.theme.DiwaniSizes
+import com.example.ui.theme.DiwaniSpacing
 import com.example.ui.theme.MyApplicationTheme
 import com.example.utils.ApkDownloader
 import com.example.utils.ChangelogEntry
@@ -68,7 +69,8 @@ fun MainScreen(viewModel: MainViewModel) {
     val scanErrorMessage by viewModel.scanErrorMessage.collectAsStateWithLifecycle()
     val scanProgress by viewModel.scanProgress.collectAsStateWithLifecycle()
 
-    val isDarkTheme = settingsMap["dark_mode"] == "true"
+    // 1.097: default dark — only an explicit "false" keeps light.
+    val isDarkTheme = settingsMap["dark_mode"] != "false"
     val showPaymentSummary = settingsMap["show_payment_summary"] != "false"
     val pinEnabled = settingsMap["pin_enabled"] == "true"
     val storedPin = settingsMap["pin_code"] ?: "1234"
@@ -175,26 +177,26 @@ fun MainScreen(viewModel: MainViewModel) {
                         modifier = Modifier
                             .fillMaxHeight()
                             .verticalScroll(rememberScrollState())
-                            .padding(vertical = 12.dp)
+                            .padding(vertical = DiwaniSpacing.md)
                     ) {
                         // Drawer Header: Active Recorder / Team Profile (Screenshot 6)
                         Surface(
                             onClick = { navigateFromDrawer(Screen.TEAM) },
                             color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
-                            shape = RoundedCornerShape(14.dp),
+                            shape = MaterialTheme.shapes.medium,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 12.dp, vertical = 6.dp)
+                                .padding(horizontal = DiwaniSpacing.md, vertical = DiwaniSpacing.xs)
                         ) {
                             Row(
-                                modifier = Modifier.padding(14.dp),
+                                modifier = Modifier.padding(DiwaniSpacing.lg),
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                horizontalArrangement = Arrangement.spacedBy(DiwaniSpacing.md)
                             ) {
                                 Surface(
                                     color = MaterialTheme.colorScheme.primary,
-                                    shape = RoundedCornerShape(12.dp),
-                                    modifier = Modifier.size(44.dp)
+                                    shape = MaterialTheme.shapes.small,
+                                    modifier = Modifier.size(DiwaniSizes.avatar)
                                 ) {
                                     Box(contentAlignment = Alignment.Center) {
                                         Icon(
@@ -221,7 +223,7 @@ fun MainScreen(viewModel: MainViewModel) {
                             }
                         }
 
-                        Spacer(Modifier.height(6.dp))
+                        Spacer(Modifier.height(DiwaniSpacing.sm))
 
                         NavigationDrawerItem(
                             selected = currentScreen == Screen.DASHBOARD,
@@ -259,7 +261,7 @@ fun MainScreen(viewModel: MainViewModel) {
                                 .testTag("drawer_trash_item")
                         )
 
-                        HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
+                        HorizontalDivider(modifier = Modifier.padding(horizontal = DiwaniSpacing.lg, vertical = DiwaniSpacing.sm))
 
                         NavigationDrawerItem(
                             selected = currentScreen == Screen.EXPENSES,
@@ -298,7 +300,7 @@ fun MainScreen(viewModel: MainViewModel) {
                             modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding)
                         )
 
-                        HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
+                        HorizontalDivider(modifier = Modifier.padding(horizontal = DiwaniSpacing.lg, vertical = DiwaniSpacing.sm))
 
                         NavigationDrawerItem(
                             selected = currentScreen == Screen.SETTINGS,
@@ -312,13 +314,13 @@ fun MainScreen(viewModel: MainViewModel) {
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 24.dp, vertical = 8.dp),
+                                .padding(horizontal = DiwaniSpacing.xxl, vertical = DiwaniSpacing.sm),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                horizontalArrangement = Arrangement.spacedBy(DiwaniSpacing.md)
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.Summarize,
@@ -343,13 +345,13 @@ fun MainScreen(viewModel: MainViewModel) {
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 24.dp, vertical = 6.dp),
+                                .padding(horizontal = DiwaniSpacing.xxl, vertical = DiwaniSpacing.xs),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                horizontalArrangement = Arrangement.spacedBy(DiwaniSpacing.md)
                             ) {
                                 Icon(
                                     imageVector = if (isDarkTheme) Icons.Default.LightMode else Icons.Default.DarkMode,
@@ -371,7 +373,7 @@ fun MainScreen(viewModel: MainViewModel) {
                         }
 
                         if (pinEnabled) {
-                            Spacer(Modifier.height(6.dp))
+                            Spacer(Modifier.height(DiwaniSpacing.sm))
                             NavigationDrawerItem(
                                 selected = false,
                                 onClick = {
@@ -384,12 +386,12 @@ fun MainScreen(viewModel: MainViewModel) {
                             )
                         }
 
-                        Spacer(Modifier.height(10.dp))
+                        Spacer(Modifier.height(DiwaniSpacing.md))
 
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(bottom = 12.dp),
+                                .padding(bottom = DiwaniSpacing.md),
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
                             Text(
@@ -421,7 +423,7 @@ fun MainScreen(viewModel: MainViewModel) {
                                     IconButton(
                                         onClick = { scope.launch { drawerState.open() } },
                                         modifier = Modifier
-                                            .size(48.dp)
+                                            .size(DiwaniSizes.touchTarget)
                                             .testTag("menu_drawer_btn")
                                     ) {
                                         Icon(
@@ -460,15 +462,15 @@ fun MainScreen(viewModel: MainViewModel) {
                                     }
                                 },
                                 colors = TopAppBarDefaults.topAppBarColors(
-                                    containerColor = MaterialTheme.colorScheme.background,
-                                    scrolledContainerColor = MaterialTheme.colorScheme.background,
-                                    titleContentColor = MaterialTheme.colorScheme.onBackground
+                                    containerColor = MaterialTheme.colorScheme.surface,
+                                    scrolledContainerColor = MaterialTheme.colorScheme.surface,
+                                    titleContentColor = MaterialTheme.colorScheme.onSurface
                                 ),
                                 actions = {
                                     IconButton(
                                         onClick = { viewModel.navigateTo(Screen.TRASH) },
                                         modifier = Modifier
-                                            .size(44.dp)
+                                            .size(DiwaniSizes.touchTarget)
                                             .testTag("topbar_trash_btn")
                                     ) {
                                         BadgedBox(
@@ -488,7 +490,7 @@ fun MainScreen(viewModel: MainViewModel) {
                                     IconButton(
                                         onClick = { viewModel.navigateTo(Screen.ZAKAT) },
                                         modifier = Modifier
-                                            .size(44.dp)
+                                            .size(DiwaniSizes.touchTarget)
                                             .testTag("zakat_nav_btn")
                                     ) {
                                         Icon(
@@ -500,7 +502,7 @@ fun MainScreen(viewModel: MainViewModel) {
                                     IconButton(
                                         onClick = { viewModel.navigateTo(Screen.SETTINGS) },
                                         modifier = Modifier
-                                            .size(44.dp)
+                                            .size(DiwaniSizes.touchTarget)
                                             .testTag("settings_nav_btn")
                                     ) {
                                         Icon(
@@ -1000,12 +1002,12 @@ fun UpdateDialog(info: UpdateInfo, onDismiss: () -> Unit, onUpdate: () -> Unit) 
             }
         },
         confirmButton = {
-            Button(onClick = onUpdate, modifier = Modifier.heightIn(min = 48.dp)) {
+            Button(onClick = onUpdate, modifier = Modifier.heightIn(min = DiwaniSizes.touchTarget)) {
                 Text("تحديث الآن")
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 48.dp)) {
+            TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = DiwaniSizes.touchTarget)) {
                 Text("لاحقاً")
             }
         }
@@ -1026,7 +1028,7 @@ private fun WhatsNewDialog(entry: ChangelogEntry, onDismiss: () -> Unit) {
                 modifier = Modifier
                     .fillMaxWidth()
                     .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                verticalArrangement = Arrangement.spacedBy(DiwaniSpacing.md)
             ) {
                 if (entry.added.isNotEmpty()) {
                     Text("إضافات", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)

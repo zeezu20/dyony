@@ -4,7 +4,7 @@ import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.BorderStroke
@@ -25,6 +25,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.BuildConfig
+import com.example.ui.theme.DiwaniSizes
+import com.example.ui.theme.DiwaniSpacing
 import com.example.ui.UpdateDialog
 import com.example.utils.ApkDownloader
 import com.example.utils.ChangelogRepository
@@ -42,7 +44,8 @@ fun SettingsScreen(
     val context = LocalContext.current
     BackHandler { onBack() }
 
-    val isDarkMode = settingsMap["dark_mode"] == "true"
+    // 1.097: default dark — only an explicit "false" keeps light.
+    val isDarkMode = settingsMap["dark_mode"] != "false"
     val isPinEnabled = settingsMap["pin_enabled"] == "true"
     val noFridayReminders = settingsMap["no_friday_reminders"] == "true"
 
@@ -67,11 +70,11 @@ fun SettingsScreen(
     ) {
         Column(
             modifier = Modifier
-                .widthIn(max = 760.dp)
+                .widthIn(max = DiwaniSizes.contentMaxWidth)
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+                .padding(DiwaniSpacing.lg),
+            verticalArrangement = Arrangement.spacedBy(DiwaniSpacing.lg)
         ) {
             Text(
                 text = "الإعدادات العامة",
@@ -83,13 +86,13 @@ fun SettingsScreen(
             // Appearance Card
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
+                shape = MaterialTheme.shapes.medium,
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
             ) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(16.dp),
+                        .padding(DiwaniSpacing.lg),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -118,12 +121,12 @@ fun SettingsScreen(
             // Security / PIN Card
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
+                shape = MaterialTheme.shapes.medium,
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
             ) {
                 Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                    modifier = Modifier.padding(DiwaniSpacing.lg),
+                    verticalArrangement = Arrangement.spacedBy(DiwaniSpacing.md)
                 ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -187,7 +190,7 @@ fun SettingsScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .testTag("pin_code_setting_input"),
-                        shape = RoundedCornerShape(12.dp)
+                        shape = MaterialTheme.shapes.small
                     )
 
                     if (isPinEnabled) {
@@ -195,12 +198,12 @@ fun SettingsScreen(
                             onClick = onLockAppNow,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .heightIn(min = 48.dp)
+                                .heightIn(min = DiwaniSizes.touchTarget)
                                 .testTag("lock_now_btn"),
-                            shape = RoundedCornerShape(12.dp)
+                            shape = MaterialTheme.shapes.small
                         ) {
                             Icon(Icons.Default.Lock, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(Modifier.width(8.dp))
+                            Spacer(Modifier.width(DiwaniSpacing.sm))
                             Text("قفل التطبيق الآن")
                         }
                     }
@@ -210,12 +213,12 @@ fun SettingsScreen(
             // Financial Defaults Card
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
+                shape = MaterialTheme.shapes.medium,
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
             ) {
                 Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                    modifier = Modifier.padding(DiwaniSpacing.lg),
+                    verticalArrangement = Arrangement.spacedBy(DiwaniSpacing.md)
                 ) {
                     Text(
                         text = "القيم المالية الافتراضية",
@@ -238,7 +241,7 @@ fun SettingsScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .testTag("default_exchange_rate_input"),
-                        shape = RoundedCornerShape(12.dp)
+                        shape = MaterialTheme.shapes.small
                     )
 
                     OutlinedTextField(
@@ -256,7 +259,7 @@ fun SettingsScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .testTag("default_gold_price_input"),
-                        shape = RoundedCornerShape(12.dp)
+                        shape = MaterialTheme.shapes.small
                     )
                 }
             }
@@ -264,13 +267,13 @@ fun SettingsScreen(
             // Cultural & Reminders Card
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
+                shape = MaterialTheme.shapes.medium,
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
             ) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(16.dp),
+                        .padding(DiwaniSpacing.lg),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -300,21 +303,21 @@ fun SettingsScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .testTag("check_update_btn"),
-                shape = RoundedCornerShape(18.dp),
+                shape = MaterialTheme.shapes.medium,
                 colors = CardDefaults.cardColors(
                     containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
                 )
             ) {
                 Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                    modifier = Modifier.padding(DiwaniSpacing.lg),
+                    verticalArrangement = Arrangement.spacedBy(DiwaniSpacing.sm)
                 ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Column(verticalArrangement = Arrangement.spacedBy(DiwaniSpacing.xs)) {
                             Text("التحقق من وجود تحديث", fontWeight = FontWeight.Bold)
                             Text(
                                 "يفحص أحدث إصدار على GitHub",
@@ -334,7 +337,7 @@ fun SettingsScreen(
                                     }
                                 }
                             },
-                            modifier = Modifier.heightIn(min = 48.dp)
+                            modifier = Modifier.heightIn(min = DiwaniSizes.touchTarget)
                         ) { Text("فحص") }
                     }
                     updateCheckMessage?.let { Text(it, fontSize = 12.sp) }
@@ -347,7 +350,7 @@ fun SettingsScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .testTag("changelog_btn"),
-                shape = RoundedCornerShape(18.dp),
+                shape = MaterialTheme.shapes.medium,
                 colors = CardDefaults.cardColors(
                     containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
                 )
@@ -355,11 +358,11 @@ fun SettingsScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(16.dp),
+                        .padding(DiwaniSpacing.lg),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(DiwaniSpacing.xs)) {
                         Text("سجل الإصدارات", fontWeight = FontWeight.Bold)
                         Text(
                             "الإصدار الحالي: ${BuildConfig.VERSION_NAME}",
@@ -367,13 +370,13 @@ fun SettingsScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
-                    Button(onClick = { showChangelog = true }, modifier = Modifier.heightIn(min = 48.dp)) {
+                    Button(onClick = { showChangelog = true }, modifier = Modifier.heightIn(min = DiwaniSizes.touchTarget)) {
                         Text("عرض")
                     }
                 }
             }
 
-            Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(DiwaniSpacing.lg))
         }
     }
 
@@ -407,10 +410,10 @@ private fun ChangelogDialog(onDismiss: () -> Unit) {
                 modifier = Modifier
                     .fillMaxWidth()
                     .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                verticalArrangement = Arrangement.spacedBy(DiwaniSpacing.md)
             ) {
                 entries.forEach { entry ->
-                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(DiwaniSpacing.xs)) {
                         Text(
                             "الإصدار ${entry.version}" + if (entry.date.isNotBlank()) " • ${entry.date}" else "",
                             fontWeight = FontWeight.Bold,
@@ -446,26 +449,26 @@ private fun AboutAppCard() {
         modifier = Modifier
             .fillMaxWidth()
             .testTag("about_app_card"),
-        shape = RoundedCornerShape(20.dp),
+        shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f)
         ),
         border = BorderStroke(
-            1.dp,
+            DiwaniSizes.borderWidth,
             MaterialTheme.colorScheme.primary.copy(alpha = 0.18f)
         )
     ) {
         Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            modifier = Modifier.padding(DiwaniSpacing.lg),
+            verticalArrangement = Arrangement.spacedBy(DiwaniSpacing.md)
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                horizontalArrangement = Arrangement.spacedBy(DiwaniSpacing.md)
             ) {
                 Surface(
                     color = MaterialTheme.colorScheme.primary,
-                    shape = RoundedCornerShape(14.dp),
+                    shape = MaterialTheme.shapes.medium,
                     modifier = Modifier.size(46.dp)
                 ) {
                     Box(contentAlignment = Alignment.Center) {
@@ -494,11 +497,11 @@ private fun AboutAppCard() {
 
                 Surface(
                     color = MaterialTheme.colorScheme.surface.copy(alpha = 0.75f),
-                    shape = RoundedCornerShape(30.dp)
+                    shape = CircleShape
                 ) {
                     Text(
                         text = "v${BuildConfig.VERSION_NAME}",
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                        modifier = Modifier.padding(horizontal = DiwaniSpacing.md, vertical = DiwaniSpacing.xs),
                         fontSize = 10.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.primary
@@ -517,7 +520,7 @@ private fun AboutAppCard() {
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
 
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(DiwaniSpacing.sm)) {
                 AboutInfoRow(
                     icon = Icons.Default.Info,
                     label = "رقم الإصدار",
@@ -549,7 +552,7 @@ private fun AboutInfoRow(
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
+        horizontalArrangement = Arrangement.spacedBy(DiwaniSpacing.sm)
     ) {
         Icon(
             imageVector = icon,

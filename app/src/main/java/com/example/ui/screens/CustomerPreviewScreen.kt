@@ -37,6 +37,8 @@ import com.example.ui.components.formatAmount
 import com.example.ui.components.formatArabicDate
 import com.example.ui.components.formatFullArabicTimestamp
 import com.example.ui.theme.DiwaniRed
+import com.example.ui.theme.DiwaniSizes
+import com.example.ui.theme.DiwaniSpacing
 import com.example.ui.theme.DiwaniTeal
 import java.net.URLEncoder
 
@@ -126,32 +128,32 @@ fun CustomerPreviewScreen(
     ) {
         LazyColumn(
             modifier = Modifier
-                .widthIn(max = 760.dp)
+                .widthIn(max = DiwaniSizes.contentMaxWidth)
                 .fillMaxSize(),
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            contentPadding = PaddingValues(DiwaniSpacing.lg),
+            verticalArrangement = Arrangement.spacedBy(DiwaniSpacing.md)
         ) {
             // Header Profile Row (Screenshot 5 right phone: "عرض ديوني")
             item(key = "preview_header") {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(18.dp),
+                    shape = MaterialTheme.shapes.medium,
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                    border = BorderStroke(DiwaniSizes.borderWidth, MaterialTheme.colorScheme.outlineVariant)
                 ) {
                     Column(
-                        modifier = Modifier.padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                        modifier = Modifier.padding(DiwaniSpacing.lg),
+                        verticalArrangement = Arrangement.spacedBy(DiwaniSpacing.md)
                     ) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            horizontalArrangement = Arrangement.spacedBy(DiwaniSpacing.md)
                         ) {
                             IconButton(
                                 onClick = onBack,
                                 modifier = Modifier
-                                    .size(48.dp)
+                                    .size(DiwaniSizes.touchTarget)
                                     .testTag("customer_preview_back_btn")
                             ) {
                                 Icon(
@@ -162,7 +164,7 @@ fun CustomerPreviewScreen(
 
                             Box(
                                 modifier = Modifier
-                                    .size(48.dp)
+                                    .size(DiwaniSizes.touchTarget)
                                     .clip(CircleShape)
                                     .background(MaterialTheme.colorScheme.primaryContainer),
                                 contentAlignment = Alignment.Center
@@ -192,14 +194,14 @@ fun CustomerPreviewScreen(
                         // Total Debts Hero Green Box (Screenshot 5 right side)
                         Surface(
                             color = DiwaniTeal.copy(alpha = 0.12f),
-                            shape = RoundedCornerShape(14.dp),
-                            border = BorderStroke(1.dp, DiwaniTeal.copy(alpha = 0.3f)),
+                            shape = MaterialTheme.shapes.medium,
+                            border = BorderStroke(DiwaniSizes.borderWidth, DiwaniTeal.copy(alpha = 0.3f)),
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Column(
-                                modifier = Modifier.padding(14.dp),
+                                modifier = Modifier.padding(DiwaniSpacing.lg),
                                 horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                                verticalArrangement = Arrangement.spacedBy(DiwaniSpacing.xs)
                             ) {
                                 Text(
                                     text = "إجمالي الديون",
@@ -231,18 +233,18 @@ fun CustomerPreviewScreen(
                         // Paid vs Remaining side-by-side boxes
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            horizontalArrangement = Arrangement.spacedBy(DiwaniSpacing.md)
                         ) {
                             Surface(
                                 modifier = Modifier.weight(1f),
                                 color = DiwaniTeal.copy(alpha = 0.08f),
-                                shape = RoundedCornerShape(12.dp),
-                                border = BorderStroke(1.dp, DiwaniTeal.copy(alpha = 0.25f))
+                                shape = MaterialTheme.shapes.small,
+                                border = BorderStroke(DiwaniSizes.borderWidth, DiwaniTeal.copy(alpha = 0.25f))
                             ) {
                                 Column(
-                                    modifier = Modifier.padding(12.dp),
+                                    modifier = Modifier.padding(DiwaniSpacing.md),
                                     horizontalAlignment = Alignment.CenterHorizontally,
-                                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                                    verticalArrangement = Arrangement.spacedBy(DiwaniSpacing.xs)
                                 ) {
                                     Text(
                                         text = "المتبقي عليك",
@@ -273,13 +275,13 @@ fun CustomerPreviewScreen(
                             Surface(
                                 modifier = Modifier.weight(1f),
                                 color = DiwaniRed.copy(alpha = 0.08f),
-                                shape = RoundedCornerShape(12.dp),
-                                border = BorderStroke(1.dp, DiwaniRed.copy(alpha = 0.25f))
+                                shape = MaterialTheme.shapes.small,
+                                border = BorderStroke(DiwaniSizes.borderWidth, DiwaniRed.copy(alpha = 0.25f))
                             ) {
                                 Column(
-                                    modifier = Modifier.padding(12.dp),
+                                    modifier = Modifier.padding(DiwaniSpacing.md),
                                     horizontalAlignment = Alignment.CenterHorizontally,
-                                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                                    verticalArrangement = Arrangement.spacedBy(DiwaniSpacing.xs)
                                 ) {
                                     Text(
                                         text = "المبلغ المسدد",
@@ -311,7 +313,7 @@ fun CustomerPreviewScreen(
                         if (totals.debitRemUsd > 0 || totals.debitRemIqd > 0) {
                             Surface(
                                 color = MaterialTheme.colorScheme.surfaceVariant,
-                                shape = RoundedCornerShape(10.dp),
+                                shape = MaterialTheme.shapes.small,
                                 modifier = Modifier.fillMaxWidth()
                             ) {
                                 Text(
@@ -322,7 +324,7 @@ fun CustomerPreviewScreen(
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.SemiBold,
                                     color = MaterialTheme.colorScheme.onSurface,
-                                    modifier = Modifier.padding(10.dp)
+                                    modifier = Modifier.padding(DiwaniSpacing.md)
                                 )
                             }
                         }
@@ -330,7 +332,7 @@ fun CustomerPreviewScreen(
                         // Direct Share Actions (WhatsApp, Copy, PDF)
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            horizontalArrangement = Arrangement.spacedBy(DiwaniSpacing.sm)
                         ) {
                             Button(
                                 onClick = {
@@ -358,12 +360,12 @@ fun CustomerPreviewScreen(
                                 colors = ButtonDefaults.buttonColors(containerColor = DiwaniTeal),
                                 modifier = Modifier
                                     .weight(1f)
-                                    .heightIn(min = 48.dp)
+                                    .heightIn(min = DiwaniSizes.touchTarget)
                                     .testTag("customer_share_whatsapp_btn"),
-                                shape = RoundedCornerShape(12.dp)
+                                shape = MaterialTheme.shapes.small
                             ) {
                                 Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(18.dp))
-                                Spacer(Modifier.width(6.dp))
+                                Spacer(Modifier.width(DiwaniSpacing.sm))
                                 Text("واتساب", fontWeight = FontWeight.Bold)
                             }
 
@@ -371,12 +373,12 @@ fun CustomerPreviewScreen(
                                 onClick = onExportPdf,
                                 modifier = Modifier
                                     .weight(1f)
-                                    .heightIn(min = 48.dp)
+                                    .heightIn(min = DiwaniSizes.touchTarget)
                                     .testTag("customer_share_pdf_btn"),
-                                shape = RoundedCornerShape(12.dp)
+                                shape = MaterialTheme.shapes.small
                             ) {
                                 Icon(Icons.Default.PictureAsPdf, contentDescription = null, modifier = Modifier.size(18.dp))
-                                Spacer(Modifier.width(6.dp))
+                                Spacer(Modifier.width(DiwaniSpacing.sm))
                                 Text("ملف PDF", fontWeight = FontWeight.Bold)
                             }
                         }
@@ -389,12 +391,12 @@ fun CustomerPreviewScreen(
                             },
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .heightIn(min = 48.dp)
+                                .heightIn(min = DiwaniSizes.touchTarget)
                                 .testTag("customer_copy_statement_btn"),
-                            shape = RoundedCornerShape(12.dp)
+                            shape = MaterialTheme.shapes.small
                         ) {
                             Icon(Icons.Default.ContentCopy, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(Modifier.width(6.dp))
+                            Spacer(Modifier.width(DiwaniSpacing.sm))
                             Text("نسخ ملخص الكشف")
                         }
                     }
@@ -404,7 +406,7 @@ fun CustomerPreviewScreen(
             item(key = "details_label") {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(DiwaniSpacing.sm)
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ReceiptLong,
@@ -426,13 +428,13 @@ fun CustomerPreviewScreen(
                 val rem = (debt.amount - paid).coerceAtLeast(0.0)
                 Card(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(16.dp),
+                    shape = MaterialTheme.shapes.medium,
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                    border = BorderStroke(DiwaniSizes.borderWidth, MaterialTheme.colorScheme.outlineVariant)
                 ) {
                     Column(
-                        modifier = Modifier.padding(14.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                        modifier = Modifier.padding(DiwaniSpacing.lg),
+                        verticalArrangement = Arrangement.spacedBy(DiwaniSpacing.sm)
                     ) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -441,15 +443,15 @@ fun CustomerPreviewScreen(
                         ) {
                             Surface(
                                 color = (if (isCredit) DiwaniTeal else DiwaniRed).copy(alpha = 0.14f),
-                                shape = RoundedCornerShape(10.dp),
-                                border = BorderStroke(1.dp, (if (isCredit) DiwaniTeal else DiwaniRed).copy(alpha = 0.3f))
+                                shape = MaterialTheme.shapes.small,
+                                border = BorderStroke(DiwaniSizes.borderWidth, (if (isCredit) DiwaniTeal else DiwaniRed).copy(alpha = 0.3f))
                             ) {
                                 Text(
                                     text = if (isCredit) "↑ إعطاء الدين" else "↓ دين علينا",
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = if (isCredit) DiwaniTeal else DiwaniRed,
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                    modifier = Modifier.padding(horizontal = DiwaniSpacing.md, vertical = DiwaniSpacing.xs)
                                 )
                             }
                             Text(
@@ -486,12 +488,12 @@ fun CustomerPreviewScreen(
                         if (!debt.recordedBy.isNullOrBlank()) {
                             Surface(
                                 color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f),
-                                shape = RoundedCornerShape(8.dp)
+                                shape = MaterialTheme.shapes.small
                             ) {
                                 Row(
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                    modifier = Modifier.padding(horizontal = DiwaniSpacing.sm, vertical = DiwaniSpacing.xs),
                                     verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                    horizontalArrangement = Arrangement.spacedBy(DiwaniSpacing.xs)
                                 ) {
                                     Icon(
                                         Icons.Default.Person,
@@ -512,14 +514,14 @@ fun CustomerPreviewScreen(
                         if (!debt.note.isNullOrBlank()) {
                             Surface(
                                 color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
-                                shape = RoundedCornerShape(10.dp),
+                                shape = MaterialTheme.shapes.small,
                                 modifier = Modifier.fillMaxWidth()
                             ) {
                                 Text(
                                     text = "ملاحظة: ${debt.note}",
                                     fontSize = 13.sp,
                                     color = MaterialTheme.colorScheme.onSurface,
-                                    modifier = Modifier.padding(10.dp)
+                                    modifier = Modifier.padding(DiwaniSpacing.md)
                                 )
                             }
                         }
@@ -531,13 +533,13 @@ fun CustomerPreviewScreen(
             item(key = "assurance_footer") {
                 Surface(
                     color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f),
-                    shape = RoundedCornerShape(14.dp),
+                    shape = MaterialTheme.shapes.medium,
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Row(
-                        modifier = Modifier.padding(14.dp),
+                        modifier = Modifier.padding(DiwaniSpacing.lg),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        horizontalArrangement = Arrangement.spacedBy(DiwaniSpacing.md)
                     ) {
                         Icon(
                             imageVector = Icons.Default.VerifiedUser,
@@ -554,7 +556,7 @@ fun CustomerPreviewScreen(
                 }
             }
 
-            item(key = "bottom_pad") { Spacer(Modifier.height(16.dp)) }
+            item(key = "bottom_pad") { Spacer(Modifier.height(DiwaniSpacing.lg)) }
         }
     }
 }

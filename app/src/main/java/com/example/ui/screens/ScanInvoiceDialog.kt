@@ -34,6 +34,8 @@ import androidx.compose.ui.window.DialogProperties
 import com.example.data.Party
 import com.example.ui.theme.DiwaniGold
 import com.example.ui.theme.DiwaniRed
+import com.example.ui.theme.DiwaniSizes
+import com.example.ui.theme.DiwaniSpacing
 import com.example.ui.theme.DiwaniTeal
 import com.example.utils.InvoiceData
 import com.example.utils.InvoiceOcrEngine
@@ -127,10 +129,10 @@ fun ScanInvoiceDialog(
                 .widthIn(max = 580.dp)
                 .fillMaxHeight(0.92f)
                 .heightIn(max = 680.dp),
-            shape = RoundedCornerShape(28.dp),
+            shape = MaterialTheme.shapes.extraLarge,
             color = MaterialTheme.colorScheme.surface,
             tonalElevation = 6.dp,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f))
+            border = BorderStroke(DiwaniSizes.borderWidth, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f))
         ) {
             Column(modifier = Modifier.fillMaxWidth()) {
                 ScanDialogHeader(onClose = onDismiss, enabled = !isScanning)
@@ -140,9 +142,9 @@ fun ScanInvoiceDialog(
                         .fillMaxWidth()
                         .weight(1f, fill = false)
                         .verticalScroll(rememberScrollState())
-                        .padding(horizontal = 20.dp)
-                        .padding(bottom = 8.dp),
-                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                        .padding(horizontal = DiwaniSpacing.xl)
+                        .padding(bottom = DiwaniSpacing.sm),
+                    verticalArrangement = Arrangement.spacedBy(DiwaniSpacing.lg)
                 ) {
                     ScanSourceButton(
                         isScanning = isScanning,
@@ -188,10 +190,10 @@ fun ScanInvoiceDialog(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .testTag("invoice_customer_input"),
-                            shape = RoundedCornerShape(14.dp)
+                            shape = MaterialTheme.shapes.small
                         )
 
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(DiwaniSpacing.sm)) {
                             FilterChip(
                                 selected = currency == "USD",
                                 onClick = { currency = "USD" },
@@ -208,7 +210,7 @@ fun ScanInvoiceDialog(
                     }
 
                     FieldSection(title = "المبالغ") {
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(DiwaniSpacing.sm)) {
                             OutlinedTextField(
                                 value = paidAmountText,
                                 onValueChange = { paidAmountText = it },
@@ -218,7 +220,7 @@ fun ScanInvoiceDialog(
                                 modifier = Modifier
                                     .weight(1f)
                                     .testTag("invoice_paid_input"),
-                                shape = RoundedCornerShape(14.dp)
+                                shape = MaterialTheme.shapes.small
                             )
 
                             OutlinedTextField(
@@ -230,7 +232,7 @@ fun ScanInvoiceDialog(
                                 modifier = Modifier
                                     .weight(1f)
                                     .testTag("invoice_balance_input"),
-                                shape = RoundedCornerShape(14.dp)
+                                shape = MaterialTheme.shapes.small
                             )
                         }
 
@@ -243,14 +245,14 @@ fun ScanInvoiceDialog(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .testTag("invoice_total_input"),
-                            shape = RoundedCornerShape(14.dp)
+                            shape = MaterialTheme.shapes.small
                         )
 
                         NetDebtPill(amount = computedRemainingDebt, currency = currency)
                     }
 
                     FieldSection(title = "التاريخ والمرجع") {
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(DiwaniSpacing.sm)) {
                             OutlinedTextField(
                                 value = dateStr,
                                 onValueChange = { dateStr = it },
@@ -259,7 +261,7 @@ fun ScanInvoiceDialog(
                                 modifier = Modifier
                                     .weight(1f)
                                     .testTag("invoice_date_input"),
-                                shape = RoundedCornerShape(14.dp)
+                                shape = MaterialTheme.shapes.small
                             )
 
                             OutlinedTextField(
@@ -270,7 +272,7 @@ fun ScanInvoiceDialog(
                                 modifier = Modifier
                                     .weight(1f)
                                     .testTag("invoice_month_input"),
-                                shape = RoundedCornerShape(14.dp)
+                                shape = MaterialTheme.shapes.small
                             )
                         }
 
@@ -283,11 +285,11 @@ fun ScanInvoiceDialog(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .testTag("invoice_note_input"),
-                            shape = RoundedCornerShape(14.dp)
+                            shape = MaterialTheme.shapes.small
                         )
                     }
 
-                    Spacer(Modifier.height(2.dp))
+                    Spacer(Modifier.height(DiwaniSpacing.xs))
                 }
 
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
@@ -295,14 +297,14 @@ fun ScanInvoiceDialog(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 12.dp),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        .padding(horizontal = DiwaniSpacing.lg, vertical = DiwaniSpacing.md),
+                    horizontalArrangement = Arrangement.spacedBy(DiwaniSpacing.md),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     TextButton(
                         onClick = onDismiss,
                         enabled = !isScanning,
-                        modifier = Modifier.heightIn(min = 48.dp)
+                        modifier = Modifier.heightIn(min = DiwaniSizes.touchTarget)
                     ) {
                         Text("إلغاء")
                     }
@@ -360,12 +362,12 @@ fun ScanInvoiceDialog(
                         },
                         enabled = !isScanning,
                         modifier = Modifier
-                            .heightIn(min = 48.dp)
+                            .heightIn(min = DiwaniSizes.touchTarget)
                             .testTag("save_scanned_invoice_btn"),
-                        shape = RoundedCornerShape(14.dp)
+                        shape = MaterialTheme.shapes.small
                     ) {
                         Icon(Icons.Default.Save, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(6.dp))
+                        Spacer(Modifier.width(DiwaniSpacing.sm))
                         Text("حفظ كدين")
                     }
                 }
@@ -387,14 +389,14 @@ private fun ScanDialogHeader(onClose: () -> Unit, enabled: Boolean) {
                     )
                 )
             )
-            .padding(start = 20.dp, end = 12.dp, top = 18.dp, bottom = 14.dp),
+            .padding(start = DiwaniSpacing.xl, end = DiwaniSpacing.md, top = DiwaniSpacing.xl, bottom = DiwaniSpacing.lg),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
+        horizontalArrangement = Arrangement.spacedBy(DiwaniSpacing.md)
     ) {
         Surface(
             color = MaterialTheme.colorScheme.primary,
             shape = CircleShape,
-            modifier = Modifier.size(44.dp)
+            modifier = Modifier.size(DiwaniSizes.avatar)
         ) {
             Box(contentAlignment = Alignment.Center) {
                 Icon(
@@ -413,7 +415,7 @@ private fun ScanDialogHeader(onClose: () -> Unit, enabled: Boolean) {
             )
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                horizontalArrangement = Arrangement.spacedBy(DiwaniSpacing.xs)
             ) {
                 Icon(
                     imageVector = Icons.Default.CloudOff,
@@ -450,10 +452,10 @@ private fun ScanSourceButton(isScanning: Boolean, hasResult: Boolean, onClick: (
             .fillMaxWidth()
             .heightIn(min = 52.dp)
             .testTag("pick_invoice_image_btn"),
-        shape = RoundedCornerShape(16.dp)
+        shape = MaterialTheme.shapes.medium
     ) {
         Icon(Icons.Default.PhotoCamera, contentDescription = null)
-        Spacer(Modifier.width(8.dp))
+        Spacer(Modifier.width(DiwaniSpacing.sm))
         Text(label, fontWeight = FontWeight.SemiBold)
     }
 }
@@ -462,14 +464,14 @@ private fun ScanSourceButton(isScanning: Boolean, hasResult: Boolean, onClick: (
 private fun ScanningProgress(progress: InvoiceOcrEngine.Progress?) {
     Surface(
         color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f),
-        shape = RoundedCornerShape(16.dp),
+        shape = MaterialTheme.shapes.medium,
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(
-            modifier = Modifier.padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            modifier = Modifier.padding(DiwaniSpacing.lg),
+            verticalArrangement = Arrangement.spacedBy(DiwaniSpacing.md)
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(DiwaniSpacing.sm)) {
                 CircularProgressIndicator(
                     modifier = Modifier.size(18.dp),
                     strokeWidth = 2.dp
@@ -495,16 +497,16 @@ private fun ScanningProgress(progress: InvoiceOcrEngine.Progress?) {
 private fun ScanErrorCard(message: String) {
     Surface(
         color = DiwaniRed.copy(alpha = 0.10f),
-        shape = RoundedCornerShape(16.dp),
-        border = BorderStroke(1.dp, DiwaniRed.copy(alpha = 0.3f)),
+        shape = MaterialTheme.shapes.medium,
+        border = BorderStroke(DiwaniSizes.borderWidth, DiwaniRed.copy(alpha = 0.3f)),
         modifier = Modifier.fillMaxWidth()
     ) {
         Row(
-            modifier = Modifier.padding(12.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            modifier = Modifier.padding(DiwaniSpacing.md),
+            horizontalArrangement = Arrangement.spacedBy(DiwaniSpacing.md),
             verticalAlignment = Alignment.Top
         ) {
-            Icon(Icons.Default.ErrorOutline, contentDescription = null, tint = DiwaniRed, modifier = Modifier.size(20.dp))
+            Icon(Icons.Default.ErrorOutline, contentDescription = null, tint = DiwaniRed, modifier = Modifier.size(DiwaniSizes.iconSm))
             Text(
                 text = message,
                 fontSize = 12.sp,
@@ -519,15 +521,15 @@ private fun ScanErrorCard(message: String) {
 private fun InfoCard(icon: androidx.compose.ui.graphics.vector.ImageVector, color: androidx.compose.ui.graphics.Color, text: String) {
     Surface(
         color = color.copy(alpha = 0.12f),
-        shape = RoundedCornerShape(16.dp),
+        shape = MaterialTheme.shapes.medium,
         modifier = Modifier.fillMaxWidth()
     ) {
         Row(
-            modifier = Modifier.padding(12.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            modifier = Modifier.padding(DiwaniSpacing.md),
+            horizontalArrangement = Arrangement.spacedBy(DiwaniSpacing.md),
             verticalAlignment = Alignment.Top
         ) {
-            Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size(20.dp))
+            Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size(DiwaniSizes.iconSm))
             Text(
                 text = text,
                 fontSize = 12.sp,
@@ -546,12 +548,12 @@ private fun ResultHintCard(
 ) {
     Surface(
         color = DiwaniTeal.copy(alpha = 0.10f),
-        shape = RoundedCornerShape(16.dp),
-        border = BorderStroke(1.dp, DiwaniTeal.copy(alpha = 0.3f)),
+        shape = MaterialTheme.shapes.medium,
+        border = BorderStroke(DiwaniSizes.borderWidth, DiwaniTeal.copy(alpha = 0.3f)),
         modifier = Modifier.fillMaxWidth()
     ) {
-        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(modifier = Modifier.padding(DiwaniSpacing.md), verticalArrangement = Arrangement.spacedBy(DiwaniSpacing.sm)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(DiwaniSpacing.sm), verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Default.CheckCircle, contentDescription = null, tint = DiwaniTeal, modifier = Modifier.size(18.dp))
                 Text(
                     text = "تمت القراءة — راجع البيانات قبل الحفظ",
@@ -563,7 +565,7 @@ private fun ResultHintCard(
             if (!rawText.isNullOrBlank()) {
                 TextButton(
                     onClick = onToggleRaw,
-                    contentPadding = PaddingValues(horizontal = 0.dp, vertical = 0.dp),
+                    contentPadding = PaddingValues(horizontal = DiwaniSpacing.xs, vertical = DiwaniSpacing.xs),
                     modifier = Modifier.heightIn(min = 36.dp)
                 ) {
                     Text(
@@ -575,7 +577,7 @@ private fun ResultHintCard(
                 if (showRawText) {
                     Surface(
                         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
-                        shape = RoundedCornerShape(10.dp),
+                        shape = MaterialTheme.shapes.small,
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         SelectionContainer {
@@ -585,7 +587,7 @@ private fun ResultHintCard(
                                 lineHeight = 18.sp,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier
-                                    .padding(10.dp)
+                                    .padding(DiwaniSpacing.md)
                                     .heightIn(max = 160.dp)
                                     .verticalScroll(rememberScrollState())
                             )
@@ -599,7 +601,7 @@ private fun ResultHintCard(
 
 @Composable
 private fun FieldSection(title: String, content: @Composable ColumnScope.() -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(DiwaniSpacing.md)) {
         Text(
             text = title,
             fontSize = 12.sp,
@@ -614,11 +616,11 @@ private fun FieldSection(title: String, content: @Composable ColumnScope.() -> U
 private fun NetDebtPill(amount: Double, currency: String) {
     Surface(
         color = if (amount > 0) DiwaniTeal.copy(alpha = 0.12f) else MaterialTheme.colorScheme.surfaceVariant,
-        shape = RoundedCornerShape(14.dp),
+        shape = MaterialTheme.shapes.small,
         modifier = Modifier.fillMaxWidth()
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+            modifier = Modifier.padding(horizontal = DiwaniSpacing.lg, vertical = DiwaniSpacing.md),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(

@@ -27,6 +27,8 @@ import androidx.compose.ui.unit.sp
 import com.example.data.TeamMember
 import com.example.ui.theme.DiwaniGold
 import com.example.ui.theme.DiwaniRed
+import com.example.ui.theme.DiwaniSizes
+import com.example.ui.theme.DiwaniSpacing
 import com.example.ui.theme.DiwaniTeal
 
 @Composable
@@ -54,23 +56,23 @@ fun TeamScreen(
         ) {
             LazyColumn(
                 modifier = Modifier
-                    .widthIn(max = 760.dp)
+                    .widthIn(max = DiwaniSizes.contentMaxWidth)
                     .fillMaxSize()
                     .testTag("team_list"),
-                contentPadding = PaddingValues(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                contentPadding = PaddingValues(DiwaniSpacing.lg),
+                verticalArrangement = Arrangement.spacedBy(DiwaniSpacing.md)
             ) {
                 item(key = "team_header") {
                     Surface(
                         color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
-                        shape = RoundedCornerShape(16.dp),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.25f)),
+                        shape = MaterialTheme.shapes.medium,
+                        border = BorderStroke(DiwaniSizes.borderWidth, MaterialTheme.colorScheme.primary.copy(alpha = 0.25f)),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Row(
-                            modifier = Modifier.padding(14.dp),
+                            modifier = Modifier.padding(DiwaniSpacing.lg),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            horizontalArrangement = Arrangement.spacedBy(DiwaniSpacing.md)
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Groups,
@@ -100,7 +102,7 @@ fun TeamScreen(
                     val isOwnerActive = activeTeamMember == null
                     Card(
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(16.dp),
+                        shape = MaterialTheme.shapes.medium,
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                         border = BorderStroke(
                             if (isOwnerActive) 1.5.dp else 1.dp,
@@ -110,9 +112,9 @@ fun TeamScreen(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(14.dp),
+                                .padding(DiwaniSpacing.lg),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            horizontalArrangement = Arrangement.spacedBy(DiwaniSpacing.md)
                         ) {
                             Box(
                                 modifier = Modifier
@@ -130,7 +132,7 @@ fun TeamScreen(
                             Column(modifier = Modifier.weight(1f)) {
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                    horizontalArrangement = Arrangement.spacedBy(DiwaniSpacing.sm)
                                 ) {
                                     Text(
                                         text = "المالك (الافتراضي)",
@@ -154,21 +156,21 @@ fun TeamScreen(
                             if (isOwnerActive) {
                                 Surface(
                                     color = DiwaniTeal.copy(alpha = 0.14f),
-                                    shape = RoundedCornerShape(10.dp)
+                                    shape = MaterialTheme.shapes.small
                                 ) {
                                     Text(
                                         text = "نشط حالياً",
                                         fontSize = 12.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = DiwaniTeal,
-                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                                        modifier = Modifier.padding(horizontal = DiwaniSpacing.md, vertical = DiwaniSpacing.sm)
                                     )
                                 }
                             } else {
                                 OutlinedButton(
                                     onClick = { onSetActiveMember(null) },
                                     modifier = Modifier.heightIn(min = 44.dp),
-                                    shape = RoundedCornerShape(10.dp)
+                                    shape = MaterialTheme.shapes.small
                                 ) {
                                     Text("تفعيل")
                                 }
@@ -187,7 +189,7 @@ fun TeamScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .testTag("team_member_card_${member.id}"),
-                        shape = RoundedCornerShape(16.dp),
+                        shape = MaterialTheme.shapes.medium,
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                         border = BorderStroke(
                             if (isActive) 1.5.dp else 1.dp,
@@ -195,13 +197,13 @@ fun TeamScreen(
                         )
                     ) {
                         Column(
-                            modifier = Modifier.padding(14.dp),
-                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                            modifier = Modifier.padding(DiwaniSpacing.lg),
+                            verticalArrangement = Arrangement.spacedBy(DiwaniSpacing.md)
                         ) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                horizontalArrangement = Arrangement.spacedBy(DiwaniSpacing.md)
                             ) {
                                 Box(
                                     modifier = Modifier
@@ -221,7 +223,7 @@ fun TeamScreen(
                                 Column(modifier = Modifier.weight(1f)) {
                                     Row(
                                         verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                        horizontalArrangement = Arrangement.spacedBy(DiwaniSpacing.sm)
                                     ) {
                                         Text(
                                             text = member.name,
@@ -232,26 +234,26 @@ fun TeamScreen(
                                         if (isAdmin) {
                                             Surface(
                                                 color = DiwaniGold.copy(alpha = 0.16f),
-                                                shape = RoundedCornerShape(6.dp)
+                                                shape = CircleShape
                                             ) {
                                                 Text(
                                                     text = "مدير",
                                                     fontSize = 11.sp,
                                                     fontWeight = FontWeight.Bold,
                                                     color = DiwaniGold,
-                                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                                    modifier = Modifier.padding(horizontal = DiwaniSpacing.sm, vertical = DiwaniSpacing.xs)
                                                 )
                                             }
                                         } else {
                                             Surface(
                                                 color = MaterialTheme.colorScheme.surfaceVariant,
-                                                shape = RoundedCornerShape(6.dp)
+                                                shape = CircleShape
                                             ) {
                                                 Text(
                                                     text = "عضو",
                                                     fontSize = 11.sp,
                                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                                    modifier = Modifier.padding(horizontal = DiwaniSpacing.sm, vertical = DiwaniSpacing.xs)
                                                 )
                                             }
                                         }
@@ -271,7 +273,7 @@ fun TeamScreen(
                                         editingMember = member
                                         showMemberDialog = true
                                     },
-                                    modifier = Modifier.size(48.dp)
+                                    modifier = Modifier.size(DiwaniSizes.touchTarget)
                                 ) {
                                     Icon(
                                         imageVector = Icons.Default.Edit,
@@ -282,7 +284,7 @@ fun TeamScreen(
 
                                 IconButton(
                                     onClick = { memberToDelete = member },
-                                    modifier = Modifier.size(48.dp)
+                                    modifier = Modifier.size(DiwaniSizes.touchTarget)
                                 ) {
                                     Icon(
                                         imageVector = Icons.Default.DeleteOutline,
@@ -299,12 +301,12 @@ fun TeamScreen(
                                 if (isActive) {
                                     Surface(
                                         color = DiwaniTeal.copy(alpha = 0.14f),
-                                        shape = RoundedCornerShape(10.dp)
+                                        shape = MaterialTheme.shapes.small
                                     ) {
                                         Row(
-                                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                                            modifier = Modifier.padding(horizontal = DiwaniSpacing.md, vertical = DiwaniSpacing.sm),
                                             verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                            horizontalArrangement = Arrangement.spacedBy(DiwaniSpacing.xs)
                                         ) {
                                             Icon(
                                                 Icons.Default.CheckCircle,
@@ -326,10 +328,10 @@ fun TeamScreen(
                                         modifier = Modifier
                                             .heightIn(min = 44.dp)
                                             .testTag("activate_member_btn_${member.id}"),
-                                        shape = RoundedCornerShape(10.dp)
+                                        shape = MaterialTheme.shapes.small
                                     ) {
                                         Icon(Icons.Default.PersonPin, contentDescription = null, modifier = Modifier.size(16.dp))
-                                        Spacer(Modifier.width(6.dp))
+                                        Spacer(Modifier.width(DiwaniSpacing.sm))
                                         Text("تعيين كمسجّل نشط")
                                     }
                                 }
@@ -349,7 +351,7 @@ fun TeamScreen(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(16.dp),
+                    .padding(DiwaniSpacing.lg),
                 contentAlignment = Alignment.Center
             ) {
                 Button(
@@ -358,14 +360,14 @@ fun TeamScreen(
                         showMemberDialog = true
                     },
                     modifier = Modifier
-                        .widthIn(max = 760.dp)
+                        .widthIn(max = DiwaniSizes.contentMaxWidth)
                         .fillMaxWidth()
                         .heightIn(min = 50.dp)
                         .testTag("add_team_member_btn"),
-                    shape = RoundedCornerShape(14.dp)
+                    shape = MaterialTheme.shapes.medium
                 ) {
                     Icon(Icons.Default.PersonAdd, contentDescription = null)
-                    Spacer(Modifier.width(8.dp))
+                    Spacer(Modifier.width(DiwaniSpacing.sm))
                     Text("إضافة عضو جديد", fontWeight = FontWeight.Bold, fontSize = 15.sp)
                 }
             }
@@ -440,7 +442,7 @@ private fun AddEditTeamMemberDialog(
                 modifier = Modifier
                     .fillMaxWidth()
                     .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                verticalArrangement = Arrangement.spacedBy(DiwaniSpacing.md)
             ) {
                 OutlinedTextField(
                     value = name,
@@ -457,7 +459,7 @@ private fun AddEditTeamMemberDialog(
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag("team_member_name_input"),
-                    shape = RoundedCornerShape(12.dp)
+                    shape = MaterialTheme.shapes.small
                 )
 
                 OutlinedTextField(
@@ -469,7 +471,7 @@ private fun AddEditTeamMemberDialog(
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag("team_member_email_input"),
-                    shape = RoundedCornerShape(12.dp)
+                    shape = MaterialTheme.shapes.small
                 )
 
                 Text(
@@ -481,7 +483,7 @@ private fun AddEditTeamMemberDialog(
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(DiwaniSpacing.sm)
                 ) {
                     FilterChip(
                         selected = role == "member",
@@ -489,7 +491,7 @@ private fun AddEditTeamMemberDialog(
                         label = { Text("عضو") },
                         modifier = Modifier
                             .weight(1f)
-                            .heightIn(min = 48.dp)
+                            .heightIn(min = DiwaniSizes.touchTarget)
                     )
                     FilterChip(
                         selected = role == "admin",
@@ -497,20 +499,20 @@ private fun AddEditTeamMemberDialog(
                         label = { Text("مدير") },
                         modifier = Modifier
                             .weight(1f)
-                            .heightIn(min = 48.dp)
+                            .heightIn(min = DiwaniSizes.touchTarget)
                     )
                 }
 
                 Surface(
                     color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f),
-                    shape = RoundedCornerShape(12.dp),
+                    shape = MaterialTheme.shapes.small,
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
                         text = "العضو يمكنه تسجيل الديون وسيظهر اسمه بجانب كل دين يقوم بإضافته.",
                         fontSize = 12.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(12.dp)
+                        modifier = Modifier.padding(DiwaniSpacing.md)
                     )
                 }
             }
@@ -526,7 +528,7 @@ private fun AddEditTeamMemberDialog(
                     }
                 },
                 modifier = Modifier
-                    .heightIn(min = 48.dp)
+                    .heightIn(min = DiwaniSizes.touchTarget)
                     .testTag("save_team_member_btn")
             ) {
                 Text(if (initialMember == null) "إضافة العضو" else "حفظ")
@@ -535,7 +537,7 @@ private fun AddEditTeamMemberDialog(
         dismissButton = {
             TextButton(
                 onClick = onDismiss,
-                modifier = Modifier.heightIn(min = 48.dp)
+                modifier = Modifier.heightIn(min = DiwaniSizes.touchTarget)
             ) {
                 Text("إلغاء")
             }

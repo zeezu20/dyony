@@ -27,6 +27,8 @@ import com.example.ui.components.formatAmount
 import com.example.ui.components.formatArabicDate
 import com.example.ui.components.formatFullArabicTimestamp
 import com.example.ui.theme.DiwaniRed
+import com.example.ui.theme.DiwaniSizes
+import com.example.ui.theme.DiwaniSpacing
 import com.example.ui.theme.DiwaniTeal
 
 private enum class TrashTab { DEBTS, PARTIES }
@@ -57,17 +59,17 @@ fun TrashScreen(
     val totalCount = deletedDebts.size + deletedParties.size
 
     Column(modifier = Modifier.fillMaxSize()) {
-        // Crimson Header Banner (Screenshot 4 style)
+        // Trash header: error surface with AA-safe onError text (1.097)
         Surface(
-            color = DiwaniRed,
-            contentColor = Color.White,
+            color = MaterialTheme.colorScheme.error,
+            contentColor = MaterialTheme.colorScheme.onError,
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 14.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                    .padding(horizontal = DiwaniSpacing.lg, vertical = DiwaniSpacing.lg),
+                verticalArrangement = Arrangement.spacedBy(DiwaniSpacing.md)
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -76,12 +78,12 @@ fun TrashScreen(
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        horizontalArrangement = Arrangement.spacedBy(DiwaniSpacing.md)
                     ) {
                         Surface(
                             color = Color.White.copy(alpha = 0.2f),
-                            shape = RoundedCornerShape(12.dp),
-                            modifier = Modifier.size(44.dp)
+                            shape = MaterialTheme.shapes.small,
+                            modifier = Modifier.size(DiwaniSizes.avatar)
                         ) {
                             Box(contentAlignment = Alignment.Center) {
                                 Icon(
@@ -109,7 +111,7 @@ fun TrashScreen(
                     IconButton(
                         onClick = onBack,
                         modifier = Modifier
-                            .size(48.dp)
+                            .size(DiwaniSizes.touchTarget)
                             .clip(CircleShape)
                             .background(Color.White.copy(alpha = 0.2f))
                             .testTag("trash_close_btn")
@@ -124,13 +126,13 @@ fun TrashScreen(
 
                 Surface(
                     color = Color.White.copy(alpha = 0.16f),
-                    shape = RoundedCornerShape(12.dp),
+                    shape = MaterialTheme.shapes.small,
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                        modifier = Modifier.padding(horizontal = DiwaniSpacing.md, vertical = DiwaniSpacing.sm),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        horizontalArrangement = Arrangement.spacedBy(DiwaniSpacing.sm)
                     ) {
                         Icon(
                             imageVector = Icons.Default.Info,
@@ -185,10 +187,10 @@ fun TrashScreen(
         ) {
             LazyColumn(
                 modifier = Modifier
-                    .widthIn(max = 760.dp)
+                    .widthIn(max = DiwaniSizes.contentMaxWidth)
                     .fillMaxSize(),
-                contentPadding = PaddingValues(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                contentPadding = PaddingValues(DiwaniSpacing.lg),
+                verticalArrangement = Arrangement.spacedBy(DiwaniSpacing.md)
             ) {
                 if (activeTab == TrashTab.DEBTS) {
                     if (deletedDebts.isEmpty()) {
@@ -203,13 +205,13 @@ fun TrashScreen(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .testTag("trash_debt_card_${debt.id}"),
-                                shape = RoundedCornerShape(16.dp),
+                                shape = MaterialTheme.shapes.medium,
                                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                                border = BorderStroke(DiwaniSizes.borderWidth, MaterialTheme.colorScheme.outlineVariant)
                             ) {
                                 Column(
-                                    modifier = Modifier.padding(14.dp),
-                                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                                    modifier = Modifier.padding(DiwaniSpacing.lg),
+                                    verticalArrangement = Arrangement.spacedBy(DiwaniSpacing.md)
                                 ) {
                                     Row(
                                         modifier = Modifier.fillMaxWidth(),
@@ -218,16 +220,16 @@ fun TrashScreen(
                                     ) {
                                         Surface(
                                             color = (if (isCredit) DiwaniTeal else DiwaniRed).copy(alpha = 0.14f),
-                                            shape = RoundedCornerShape(10.dp),
+                                            shape = MaterialTheme.shapes.small,
                                             border = BorderStroke(
-                                                1.dp,
+                                                DiwaniSizes.borderWidth,
                                                 (if (isCredit) DiwaniTeal else DiwaniRed).copy(alpha = 0.35f)
                                             )
                                         ) {
                                             Row(
-                                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                                                modifier = Modifier.padding(horizontal = DiwaniSpacing.md, vertical = DiwaniSpacing.xs),
                                                 verticalAlignment = Alignment.CenterVertically,
-                                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                                horizontalArrangement = Arrangement.spacedBy(DiwaniSpacing.xs)
                                             ) {
                                                 Icon(
                                                     imageVector = if (isCredit) Icons.Default.ArrowUpward else Icons.Default.ArrowDownward,
@@ -246,21 +248,21 @@ fun TrashScreen(
 
                                         Surface(
                                             color = MaterialTheme.colorScheme.onSurface,
-                                            shape = RoundedCornerShape(10.dp)
+                                            shape = MaterialTheme.shapes.small
                                         ) {
                                             Text(
                                                 text = formatAmount(debt.amount, debt.currency),
                                                 fontSize = 14.sp,
                                                 fontWeight = FontWeight.Bold,
                                                 color = MaterialTheme.colorScheme.surface,
-                                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
+                                                modifier = Modifier.padding(horizontal = DiwaniSpacing.md, vertical = DiwaniSpacing.xs)
                                             )
                                         }
                                     }
 
                                     Row(
                                         verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                        horizontalArrangement = Arrangement.spacedBy(DiwaniSpacing.sm)
                                     ) {
                                         Icon(
                                             imageVector = Icons.Default.PersonOutline,
@@ -278,16 +280,16 @@ fun TrashScreen(
 
                                     Surface(
                                         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
-                                        shape = RoundedCornerShape(12.dp),
+                                        shape = MaterialTheme.shapes.small,
                                         modifier = Modifier.fillMaxWidth()
                                     ) {
                                         Column(
-                                            modifier = Modifier.padding(10.dp),
-                                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                                            modifier = Modifier.padding(DiwaniSpacing.md),
+                                            verticalArrangement = Arrangement.spacedBy(DiwaniSpacing.sm)
                                         ) {
                                             Row(
                                                 verticalAlignment = Alignment.CenterVertically,
-                                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                                horizontalArrangement = Arrangement.spacedBy(DiwaniSpacing.sm)
                                             ) {
                                                 Icon(
                                                     Icons.Default.CalendarMonth,
@@ -303,7 +305,7 @@ fun TrashScreen(
                                             }
                                             Row(
                                                 verticalAlignment = Alignment.CenterVertically,
-                                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                                horizontalArrangement = Arrangement.spacedBy(DiwaniSpacing.sm)
                                             ) {
                                                 Icon(
                                                     Icons.Default.Schedule,
@@ -319,7 +321,7 @@ fun TrashScreen(
                                             }
                                             Row(
                                                 verticalAlignment = Alignment.CenterVertically,
-                                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                                horizontalArrangement = Arrangement.spacedBy(DiwaniSpacing.sm)
                                             ) {
                                                 Icon(
                                                     Icons.Default.AccountCircle,
@@ -340,10 +342,10 @@ fun TrashScreen(
                                     if (!debt.note.isNullOrBlank()) {
                                         Surface(
                                             color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f),
-                                            shape = RoundedCornerShape(12.dp),
+                                            shape = MaterialTheme.shapes.small,
                                             modifier = Modifier.fillMaxWidth()
                                         ) {
-                                            Column(modifier = Modifier.padding(10.dp)) {
+                                            Column(modifier = Modifier.padding(DiwaniSpacing.md)) {
                                                 Text(
                                                     text = "ملاحظة",
                                                     fontSize = 11.sp,
@@ -361,7 +363,7 @@ fun TrashScreen(
 
                                     Row(
                                         modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                        horizontalArrangement = Arrangement.spacedBy(DiwaniSpacing.md)
                                     ) {
                                         Button(
                                             onClick = { onRestoreDebt(debt) },
@@ -371,12 +373,12 @@ fun TrashScreen(
                                             ),
                                             modifier = Modifier
                                                 .weight(1f)
-                                                .heightIn(min = 48.dp)
+                                                .heightIn(min = DiwaniSizes.touchTarget)
                                                 .testTag("restore_debt_btn_${debt.id}"),
-                                            shape = RoundedCornerShape(12.dp)
+                                            shape = MaterialTheme.shapes.small
                                         ) {
                                             Icon(Icons.Default.Restore, contentDescription = null, modifier = Modifier.size(18.dp))
-                                            Spacer(Modifier.width(6.dp))
+                                            Spacer(Modifier.width(DiwaniSpacing.sm))
                                             Text("استعادة", fontWeight = FontWeight.Bold)
                                         }
                                         Button(
@@ -387,12 +389,12 @@ fun TrashScreen(
                                             ),
                                             modifier = Modifier
                                                 .weight(1f)
-                                                .heightIn(min = 48.dp)
+                                                .heightIn(min = DiwaniSizes.touchTarget)
                                                 .testTag("perm_delete_debt_btn_${debt.id}"),
-                                            shape = RoundedCornerShape(12.dp)
+                                            shape = MaterialTheme.shapes.small
                                         ) {
                                             Icon(Icons.Default.DeleteForever, contentDescription = null, modifier = Modifier.size(18.dp))
-                                            Spacer(Modifier.width(6.dp))
+                                            Spacer(Modifier.width(DiwaniSpacing.sm))
                                             Text("حذف نهائي", fontWeight = FontWeight.Bold)
                                         }
                                     }
@@ -411,22 +413,22 @@ fun TrashScreen(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .testTag("trash_party_card_${party.id}"),
-                                shape = RoundedCornerShape(16.dp),
+                                shape = MaterialTheme.shapes.medium,
                                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                                border = BorderStroke(DiwaniSizes.borderWidth, MaterialTheme.colorScheme.outlineVariant)
                             ) {
                                 Column(
-                                    modifier = Modifier.padding(14.dp),
-                                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                                    modifier = Modifier.padding(DiwaniSpacing.lg),
+                                    verticalArrangement = Arrangement.spacedBy(DiwaniSpacing.md)
                                 ) {
                                     Row(
                                         modifier = Modifier.fillMaxWidth(),
                                         verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                        horizontalArrangement = Arrangement.spacedBy(DiwaniSpacing.md)
                                     ) {
                                         Box(
                                             modifier = Modifier
-                                                .size(44.dp)
+                                                .size(DiwaniSizes.avatar)
                                                 .clip(CircleShape)
                                                 .background(DiwaniRed.copy(alpha = 0.14f)),
                                             contentAlignment = Alignment.Center
@@ -460,7 +462,7 @@ fun TrashScreen(
 
                                     Row(
                                         modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                        horizontalArrangement = Arrangement.spacedBy(DiwaniSpacing.md)
                                     ) {
                                         Button(
                                             onClick = { onRestoreParty(party) },
@@ -470,12 +472,12 @@ fun TrashScreen(
                                             ),
                                             modifier = Modifier
                                                 .weight(1f)
-                                                .heightIn(min = 48.dp)
+                                                .heightIn(min = DiwaniSizes.touchTarget)
                                                 .testTag("restore_party_btn_${party.id}"),
-                                            shape = RoundedCornerShape(12.dp)
+                                            shape = MaterialTheme.shapes.small
                                         ) {
                                             Icon(Icons.Default.Restore, contentDescription = null, modifier = Modifier.size(18.dp))
-                                            Spacer(Modifier.width(6.dp))
+                                            Spacer(Modifier.width(DiwaniSpacing.sm))
                                             Text("استعادة", fontWeight = FontWeight.Bold)
                                         }
                                         Button(
@@ -486,12 +488,12 @@ fun TrashScreen(
                                             ),
                                             modifier = Modifier
                                                 .weight(1f)
-                                                .heightIn(min = 48.dp)
+                                                .heightIn(min = DiwaniSizes.touchTarget)
                                                 .testTag("perm_delete_party_btn_${party.id}"),
-                                            shape = RoundedCornerShape(12.dp)
+                                            shape = MaterialTheme.shapes.small
                                         ) {
                                             Icon(Icons.Default.DeleteForever, contentDescription = null, modifier = Modifier.size(18.dp))
-                                            Spacer(Modifier.width(6.dp))
+                                            Spacer(Modifier.width(DiwaniSpacing.sm))
                                             Text("حذف نهائي", fontWeight = FontWeight.Bold)
                                         }
                                     }
@@ -508,14 +510,14 @@ fun TrashScreen(
             Surface(
                 color = MaterialTheme.colorScheme.surface,
                 tonalElevation = 4.dp,
-                shadowElevation = 6.dp,
+                shadowElevation = 0.dp,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 12.dp),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        .padding(horizontal = DiwaniSpacing.lg, vertical = DiwaniSpacing.md),
+                    horizontalArrangement = Arrangement.spacedBy(DiwaniSpacing.md)
                 ) {
                     Button(
                         onClick = onRestoreAll,
@@ -525,12 +527,12 @@ fun TrashScreen(
                         ),
                         modifier = Modifier
                             .weight(1f)
-                            .heightIn(min = 48.dp)
+                            .heightIn(min = DiwaniSizes.touchTarget)
                             .testTag("restore_all_trash_btn"),
-                        shape = RoundedCornerShape(12.dp)
+                        shape = MaterialTheme.shapes.small
                     ) {
                         Icon(Icons.Default.RestoreFromTrash, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(6.dp))
+                        Spacer(Modifier.width(DiwaniSpacing.sm))
                         Text("استعادة الكل", fontWeight = FontWeight.Bold)
                     }
                     Button(
@@ -541,12 +543,12 @@ fun TrashScreen(
                         ),
                         modifier = Modifier
                             .weight(1f)
-                            .heightIn(min = 48.dp)
+                            .heightIn(min = DiwaniSizes.touchTarget)
                             .testTag("empty_trash_btn"),
-                        shape = RoundedCornerShape(12.dp)
+                        shape = MaterialTheme.shapes.small
                     ) {
                         Icon(Icons.Default.DeleteForever, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(6.dp))
+                        Spacer(Modifier.width(DiwaniSpacing.sm))
                         Text("حذف الكل نهائياً", fontWeight = FontWeight.Bold)
                     }
                 }
@@ -641,8 +643,8 @@ private fun TabItemButton(
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                modifier = Modifier.padding(vertical = 10.dp)
+                horizontalArrangement = Arrangement.spacedBy(DiwaniSpacing.sm),
+                modifier = Modifier.padding(vertical = DiwaniSpacing.md)
             ) {
                 Icon(
                     imageVector = icon,
@@ -671,7 +673,7 @@ private fun TabItemButton(
 private fun EmptyTrashCard(message: String) {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
+        shape = MaterialTheme.shapes.medium,
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
         )
@@ -679,15 +681,15 @@ private fun EmptyTrashCard(message: String) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(32.dp),
+                .padding(DiwaniSpacing.xxxl),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            verticalArrangement = Arrangement.spacedBy(DiwaniSpacing.sm)
         ) {
             Icon(
                 imageVector = Icons.Default.DeleteOutline,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(44.dp)
+                modifier = Modifier.size(DiwaniSizes.avatar)
             )
             Text(
                 text = message,

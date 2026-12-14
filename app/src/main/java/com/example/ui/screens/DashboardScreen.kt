@@ -35,7 +35,10 @@ import com.example.data.Payment
 import com.example.ui.MainViewModel
 import com.example.ui.components.formatIqd
 import com.example.ui.components.formatUsd
+import com.example.ui.theme.DiwaniDelay
 import com.example.ui.theme.DiwaniRed
+import com.example.ui.theme.DiwaniSizes
+import com.example.ui.theme.DiwaniSpacing
 import java.util.concurrent.TimeUnit
 
 private enum class DashboardTab(val label: String, val tag: String) {
@@ -264,31 +267,31 @@ fun DashboardScreen(
     ) {
         LazyColumn(
             modifier = Modifier
-                .widthIn(max = 760.dp)
+                .widthIn(max = DiwaniSizes.contentMaxWidth)
                 .fillMaxSize()
                 .testTag("dashboard_list"),
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            contentPadding = PaddingValues(DiwaniSpacing.lg),
+            verticalArrangement = Arrangement.spacedBy(DiwaniSpacing.md)
         ) {
             // Greeting & Quick Controls Row
             item(key = "header") {
                 Surface(
-                    shape = RoundedCornerShape(22.dp),
+                    shape = MaterialTheme.shapes.large,
                     color = MaterialTheme.colorScheme.surface,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)),
+                    border = BorderStroke(DiwaniSizes.borderWidth, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(start = 14.dp, end = 8.dp, top = 12.dp, bottom = 12.dp),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            .padding(start = DiwaniSpacing.lg, end = DiwaniSpacing.sm, top = DiwaniSpacing.md, bottom = DiwaniSpacing.md),
+                        horizontalArrangement = Arrangement.spacedBy(DiwaniSpacing.md),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Surface(
                             color = MaterialTheme.colorScheme.primary,
-                            shape = RoundedCornerShape(16.dp),
-                            modifier = Modifier.size(46.dp)
+                            shape = MaterialTheme.shapes.medium,
+                            modifier = Modifier.size(DiwaniSizes.avatar)
                         ) {
                             Box(contentAlignment = Alignment.Center) {
                                 Text(
@@ -320,20 +323,20 @@ fun DashboardScreen(
                         }
 
                         Row(
-                            horizontalArrangement = Arrangement.spacedBy(2.dp),
+                            horizontalArrangement = Arrangement.spacedBy(DiwaniSpacing.xs),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             IconButton(
                                 onClick = onToggleDarkTheme,
                                 modifier = Modifier
-                                    .size(44.dp)
+                                    .size(DiwaniSizes.touchTarget)
                                     .testTag("quick_dark_mode_btn")
                             ) {
                                 Icon(
                                     imageVector = if (isDarkTheme) Icons.Default.LightMode else Icons.Default.DarkMode,
                                     contentDescription = if (isDarkTheme) "الوضع النهاري" else "الوضع الليلي",
                                     tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(20.dp)
+                                    modifier = Modifier.size(DiwaniSizes.iconSm)
                                 )
                             }
 
@@ -341,14 +344,14 @@ fun DashboardScreen(
                                 IconButton(
                                     onClick = onLockApp,
                                     modifier = Modifier
-                                        .size(44.dp)
+                                        .size(DiwaniSizes.touchTarget)
                                         .testTag("quick_lock_btn")
                                 ) {
                                     Icon(
                                         imageVector = Icons.Default.Lock,
                                         contentDescription = "قفل التطبيق",
                                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        modifier = Modifier.size(20.dp)
+                                        modifier = Modifier.size(DiwaniSizes.iconSm)
                                     )
                                 }
                             }
@@ -362,25 +365,25 @@ fun DashboardScreen(
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(DiwaniSpacing.sm)
                 ) {
                     Surface(
                         color = MaterialTheme.colorScheme.surfaceVariant,
-                        shape = RoundedCornerShape(14.dp),
+                        shape = MaterialTheme.shapes.medium,
                         modifier = Modifier.weight(1f)
                     ) {
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(4.dp),
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                .padding(DiwaniSpacing.xs),
+                            horizontalArrangement = Arrangement.spacedBy(DiwaniSpacing.xs)
                         ) {
                             DashboardTab.entries.forEach { tab ->
                                 val selected = activeTab == tab
                                 Surface(
                                     onClick = { activeTab = tab },
                                     color = if (selected) MaterialTheme.colorScheme.primary else Color.Transparent,
-                                    shape = RoundedCornerShape(11.dp),
+                                    shape = MaterialTheme.shapes.small,
                                     modifier = Modifier
                                         .weight(1f)
                                         .heightIn(min = 42.dp)
@@ -403,10 +406,10 @@ fun DashboardScreen(
                         Surface(
                             onClick = { sortMenuExpanded = true },
                             color = MaterialTheme.colorScheme.surface,
-                            shape = RoundedCornerShape(12.dp),
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                            shape = MaterialTheme.shapes.small,
+                            border = BorderStroke(DiwaniSizes.borderWidth, MaterialTheme.colorScheme.outlineVariant),
                             modifier = Modifier
-                                .size(48.dp)
+                                .size(DiwaniSizes.touchTarget)
                                 .testTag("sort_toggle_btn")
                         ) {
                             Box(contentAlignment = Alignment.Center) {
@@ -466,18 +469,18 @@ fun DashboardScreen(
                 item(key = "quick_actions") {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        horizontalArrangement = Arrangement.spacedBy(DiwaniSpacing.md)
                     ) {
                         Button(
                             onClick = onAddPartyClick,
                             modifier = Modifier
                                 .weight(1f)
-                                .heightIn(min = 48.dp)
+                                .heightIn(min = DiwaniSizes.touchTarget)
                                 .testTag("add_party_action_btn"),
-                            shape = RoundedCornerShape(14.dp)
+                            shape = MaterialTheme.shapes.small
                         ) {
-                            Icon(Icons.Default.PersonAdd, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(Modifier.width(6.dp))
+                            Icon(Icons.Default.PersonAdd, contentDescription = null, modifier = Modifier.size(DiwaniSizes.iconSm))
+                            Spacer(Modifier.width(DiwaniSpacing.sm))
                             Text("شخص جديد")
                         }
 
@@ -485,12 +488,12 @@ fun DashboardScreen(
                             onClick = onAddDebtClick,
                             modifier = Modifier
                                 .weight(1f)
-                                .heightIn(min = 48.dp)
+                                .heightIn(min = DiwaniSizes.touchTarget)
                                 .testTag("add_debt_action_btn"),
-                            shape = RoundedCornerShape(14.dp)
+                            shape = MaterialTheme.shapes.small
                         ) {
-                            Icon(Icons.Default.AddCard, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(Modifier.width(6.dp))
+                            Icon(Icons.Default.AddCard, contentDescription = null, modifier = Modifier.size(DiwaniSizes.iconSm))
+                            Spacer(Modifier.width(DiwaniSpacing.sm))
                             Text("دين جديد")
                         }
                     }
@@ -527,26 +530,26 @@ fun DashboardScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .testTag("bad_debt_banner"),
-                            shape = RoundedCornerShape(14.dp),
-                            colors = CardDefaults.cardColors(containerColor = DiwaniRed.copy(alpha = 0.10f)),
-                            border = BorderStroke(1.dp, DiwaniRed.copy(alpha = 0.35f))
+                            shape = MaterialTheme.shapes.medium,
+                            colors = CardDefaults.cardColors(containerColor = DiwaniDelay.copy(alpha = 0.10f)),
+                            border = BorderStroke(DiwaniSizes.borderWidth, DiwaniDelay.copy(alpha = 0.35f))
                         ) {
                             Row(
-                                modifier = Modifier.padding(14.dp),
+                                modifier = Modifier.padding(DiwaniSpacing.lg),
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                horizontalArrangement = Arrangement.spacedBy(DiwaniSpacing.md)
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.WarningAmber,
                                     contentDescription = "تنبيه ديون متأخرة",
-                                    tint = DiwaniRed
+                                    tint = DiwaniDelay
                                 )
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
                                         text = "تنبيه: ${metrics.overdueCount} ديون متجاوزة 90 يوماً",
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 14.sp,
-                                        color = DiwaniRed
+                                        color = DiwaniDelay
                                     )
                                     if (overdueAmounts.isNotEmpty()) {
                                         Text(
@@ -568,32 +571,32 @@ fun DashboardScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .testTag("scan_invoice_banner"),
-                            shape = RoundedCornerShape(20.dp),
+                            shape = MaterialTheme.shapes.large,
                             color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f),
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.18f))
+                            border = BorderStroke(DiwaniSizes.borderWidth, MaterialTheme.colorScheme.primary.copy(alpha = 0.18f))
                         ) {
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                                    .padding(horizontal = DiwaniSpacing.lg, vertical = DiwaniSpacing.lg),
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                horizontalArrangement = Arrangement.spacedBy(DiwaniSpacing.md)
                             ) {
                                 Surface(
                                     color = MaterialTheme.colorScheme.primary,
-                                    shape = RoundedCornerShape(14.dp),
-                                    modifier = Modifier.size(44.dp)
+                                    shape = MaterialTheme.shapes.medium,
+                                    modifier = Modifier.size(DiwaniSizes.avatar)
                                 ) {
                                     Box(contentAlignment = Alignment.Center) {
                                         Icon(
                                             imageVector = Icons.Default.DocumentScanner,
                                             contentDescription = "مسح فاتورة",
                                             tint = MaterialTheme.colorScheme.onPrimary,
-                                            modifier = Modifier.size(22.dp)
+                                            modifier = Modifier.size(DiwaniSizes.iconMd)
                                         )
                                     }
                                 }
-                                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(DiwaniSpacing.xs)) {
                                     Text(
                                         text = "مسح فاتورة أو وصل",
                                         fontWeight = FontWeight.Bold,
@@ -602,7 +605,7 @@ fun DashboardScreen(
                                     )
                                     Row(
                                         verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                        horizontalArrangement = Arrangement.spacedBy(DiwaniSpacing.xs)
                                     ) {
                                         Icon(
                                             imageVector = Icons.Default.CloudOff,
@@ -638,7 +641,7 @@ fun DashboardScreen(
                                 if (searchQuery.isNotEmpty()) {
                                     IconButton(
                                         onClick = { onSearchQueryChange("") },
-                                        modifier = Modifier.size(48.dp)
+                                        modifier = Modifier.size(DiwaniSizes.touchTarget)
                                     ) {
                                         Icon(Icons.Default.Clear, contentDescription = "مسح البحث")
                                     }
@@ -661,7 +664,7 @@ fun DashboardScreen(
                                         }
                                     },
                                     modifier = Modifier
-                                        .size(48.dp)
+                                        .size(DiwaniSizes.touchTarget)
                                         .testTag("mic_search_btn")
                                 ) {
                                     Icon(
@@ -673,7 +676,7 @@ fun DashboardScreen(
                             }
                         },
                         singleLine = true,
-                        shape = RoundedCornerShape(14.dp),
+                        shape = MaterialTheme.shapes.small,
                         modifier = Modifier
                             .fillMaxWidth()
                             .testTag("search_input")
@@ -681,7 +684,7 @@ fun DashboardScreen(
                 }
 
                 item(key = "filter_chips") {
-                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(DiwaniSpacing.sm)) {
                         items(DashboardFilter.entries, key = { it.name }) { filter ->
                             FilterChip(
                                 selected = activeFilter == filter,
@@ -722,7 +725,7 @@ fun DashboardScreen(
                     item(key = "empty_state") {
                         Card(
                             modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(16.dp),
+                            shape = MaterialTheme.shapes.medium,
                             colors = CardDefaults.cardColors(
                                 containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
                             )
@@ -730,9 +733,9 @@ fun DashboardScreen(
                             Column(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(28.dp),
+                                    .padding(DiwaniSpacing.xxl),
                                 horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                                verticalArrangement = Arrangement.spacedBy(DiwaniSpacing.sm)
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.PeopleOutline,

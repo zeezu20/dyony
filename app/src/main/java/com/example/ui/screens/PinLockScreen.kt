@@ -31,7 +31,7 @@ fun PinLockScreen(correctPin: String, onUnlocked: () -> Unit) {
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
             .windowInsetsPadding(WindowInsets.safeDrawing)
-            .padding(24.dp),
+            .padding(DiwaniSpacing.xxl),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
@@ -57,18 +57,18 @@ fun PinLockScreen(correctPin: String, onUnlocked: () -> Unit) {
             fontSize = 24.sp,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onBackground,
-            modifier = Modifier.padding(bottom = 6.dp)
+            modifier = Modifier.padding(bottom = DiwaniSpacing.sm)
         )
         Text(
             text = "الرجاء إدخال رمز PIN (${effectivePin.length} أرقام) للمتابعة",
             fontSize = 14.sp,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(bottom = 28.dp)
+            modifier = Modifier.padding(bottom = DiwaniSpacing.xxxl)
         )
 
         Row(
-            modifier = Modifier.padding(bottom = 28.dp),
-            horizontalArrangement = Arrangement.spacedBy(16.dp)
+            modifier = Modifier.padding(bottom = DiwaniSpacing.xxxl),
+            horizontalArrangement = Arrangement.spacedBy(DiwaniSpacing.lg)
         ) {
             repeat(effectivePin.length) { idx ->
                 val filled = idx < pinText.length
@@ -90,13 +90,13 @@ fun PinLockScreen(correctPin: String, onUnlocked: () -> Unit) {
                 color = DiwaniRed,
                 fontSize = 13.sp,
                 fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.padding(bottom = 16.dp)
+                modifier = Modifier.padding(bottom = DiwaniSpacing.lg)
             )
         }
 
         Column(
             modifier = Modifier.widthIn(max = 280.dp).fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            verticalArrangement = Arrangement.spacedBy(DiwaniSpacing.md)
         ) {
             val keys = listOf(
                 listOf("1", "2", "3"),
@@ -108,7 +108,7 @@ fun PinLockScreen(correctPin: String, onUnlocked: () -> Unit) {
             keys.forEach { row ->
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    horizontalArrangement = Arrangement.spacedBy(DiwaniSpacing.md)
                 ) {
                     row.forEach { key ->
                         FilledTonalButton(
@@ -144,7 +144,7 @@ fun PinLockScreen(correctPin: String, onUnlocked: () -> Unit) {
                                 .weight(1f)
                                 .height(58.dp)
                                 .testTag("pin_btn_$key"),
-                            shape = RoundedCornerShape(16.dp),
+                            shape = MaterialTheme.shapes.medium,
                             colors = ButtonDefaults.filledTonalButtonColors(
                                 containerColor = MaterialTheme.colorScheme.surfaceVariant,
                                 contentColor = MaterialTheme.colorScheme.onSurface
@@ -154,7 +154,7 @@ fun PinLockScreen(correctPin: String, onUnlocked: () -> Unit) {
                                 Icon(
                                     imageVector = Icons.AutoMirrored.Filled.Backspace,
                                     contentDescription = "حذف",
-                                    modifier = Modifier.size(20.dp)
+                                    modifier = Modifier.size(DiwaniSizes.iconSm)
                                 )
                             } else {
                                 Text(text = key, fontSize = 18.sp, fontWeight = FontWeight.Bold)

@@ -58,7 +58,7 @@ fun AddPartyDialog(
                 modifier = Modifier
                     .fillMaxWidth()
                     .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                verticalArrangement = Arrangement.spacedBy(DiwaniSpacing.md)
             ) {
                 OutlinedTextField(
                     value = name,
@@ -75,7 +75,7 @@ fun AddPartyDialog(
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag("party_name_input"),
-                    shape = RoundedCornerShape(12.dp)
+                    shape = MaterialTheme.shapes.small
                 )
 
                 OutlinedTextField(
@@ -87,7 +87,7 @@ fun AddPartyDialog(
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag("party_phone_input"),
-                    shape = RoundedCornerShape(12.dp)
+                    shape = MaterialTheme.shapes.small
                 )
 
                 Text(
@@ -99,7 +99,7 @@ fun AddPartyDialog(
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(DiwaniSpacing.sm)
                 ) {
                     FilterChip(
                         selected = currency == "USD",
@@ -107,7 +107,7 @@ fun AddPartyDialog(
                         label = { Text("دولار ($)") },
                         modifier = Modifier
                             .weight(1f)
-                            .heightIn(min = 48.dp)
+                            .heightIn(min = DiwaniSizes.touchTarget)
                             .testTag("cur_usd_btn")
                     )
                     FilterChip(
@@ -116,7 +116,7 @@ fun AddPartyDialog(
                         label = { Text("دينار عراقي (د.ع)") },
                         modifier = Modifier
                             .weight(1f)
-                            .heightIn(min = 48.dp)
+                            .heightIn(min = DiwaniSizes.touchTarget)
                             .testTag("cur_iqd_btn")
                     )
                 }
@@ -133,7 +133,7 @@ fun AddPartyDialog(
                     }
                 },
                 modifier = Modifier
-                    .heightIn(min = 48.dp)
+                    .heightIn(min = DiwaniSizes.touchTarget)
                     .testTag("save_party_btn")
             ) {
                 Text("حفظ")
@@ -142,7 +142,7 @@ fun AddPartyDialog(
         dismissButton = {
             TextButton(
                 onClick = onDismiss,
-                modifier = Modifier.heightIn(min = 48.dp)
+                modifier = Modifier.heightIn(min = DiwaniSizes.touchTarget)
             ) {
                 Text("إلغاء")
             }
@@ -293,7 +293,7 @@ fun AddDebtDialog(
                     .fillMaxWidth()
                     .heightIn(max = 460.dp)
                     .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                verticalArrangement = Arrangement.spacedBy(DiwaniSpacing.md)
             ) {
                 // Party selector
                 Box(modifier = Modifier.fillMaxWidth()) {
@@ -322,7 +322,7 @@ fun AddDebtDialog(
                             disabledLabelColor = MaterialTheme.colorScheme.onSurfaceVariant,
                             disabledTrailingIconColor = MaterialTheme.colorScheme.onSurfaceVariant
                         ),
-                        shape = RoundedCornerShape(12.dp)
+                        shape = MaterialTheme.shapes.small
                     )
 
                     if (preselectedPartyId == null && !isEditing) {
@@ -363,7 +363,7 @@ fun AddDebtDialog(
                 // Debt Type selector
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(DiwaniSpacing.sm)
                 ) {
                     FilterChip(
                         selected = debtType == "credit",
@@ -379,7 +379,7 @@ fun AddDebtDialog(
                         ),
                         modifier = Modifier
                             .weight(1f)
-                            .heightIn(min = 48.dp)
+                            .heightIn(min = DiwaniSizes.touchTarget)
                             .testTag("type_credit_btn")
                     )
 
@@ -397,7 +397,7 @@ fun AddDebtDialog(
                         ),
                         modifier = Modifier
                             .weight(1f)
-                            .heightIn(min = 48.dp)
+                            .heightIn(min = DiwaniSizes.touchTarget)
                             .testTag("type_debit_btn")
                     )
                 }
@@ -419,12 +419,12 @@ fun AddDebtDialog(
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag("debt_amount_input"),
-                    shape = RoundedCornerShape(12.dp)
+                    shape = MaterialTheme.shapes.small
                 )
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(DiwaniSpacing.sm)
                 ) {
                     FilterChip(
                         selected = currency == "USD",
@@ -432,7 +432,7 @@ fun AddDebtDialog(
                         label = { Text("دولار ($)") },
                         modifier = Modifier
                             .weight(1f)
-                            .heightIn(min = 48.dp)
+                            .heightIn(min = DiwaniSizes.touchTarget)
                     )
                     FilterChip(
                         selected = currency == "IQD",
@@ -440,7 +440,7 @@ fun AddDebtDialog(
                         label = { Text("دينار عراقي (د.ع)") },
                         modifier = Modifier
                             .weight(1f)
-                            .heightIn(min = 48.dp)
+                            .heightIn(min = DiwaniSizes.touchTarget)
                     )
                 }
 
@@ -454,7 +454,7 @@ fun AddDebtDialog(
                         modifier = Modifier
                             .fillMaxWidth()
                             .testTag("exchange_rate_input"),
-                        shape = RoundedCornerShape(12.dp)
+                        shape = MaterialTheme.shapes.small
                     )
                 }
 
@@ -467,19 +467,19 @@ fun AddDebtDialog(
                     },
                     modifier = Modifier
                         .fillMaxWidth()
-                        .heightIn(min = 48.dp)
+                        .heightIn(min = DiwaniSizes.touchTarget)
                         .testTag("select_debt_date_btn"),
-                    shape = RoundedCornerShape(12.dp)
+                    shape = MaterialTheme.shapes.small
                 ) {
                     Icon(Icons.Default.CalendarMonth, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(8.dp))
+                    Spacer(Modifier.width(DiwaniSpacing.sm))
                     Text("تاريخ الدين: ${formatArabicDate(debtDateMillis)}")
                 }
 
                 // Optional Reminder Date selector
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(DiwaniSpacing.sm),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     OutlinedButton(
@@ -497,12 +497,12 @@ fun AddDebtDialog(
                         },
                         modifier = Modifier
                             .weight(1f)
-                            .heightIn(min = 48.dp)
+                            .heightIn(min = DiwaniSizes.touchTarget)
                             .testTag("select_reminder_date_btn"),
-                        shape = RoundedCornerShape(12.dp)
+                        shape = MaterialTheme.shapes.small
                     ) {
                         Icon(Icons.Default.NotificationsActive, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(6.dp))
+                        Spacer(Modifier.width(DiwaniSpacing.sm))
                         Text(
                             if (reminderDateMillis != null)
                                 "تذكير: ${formatArabicDate(reminderDateMillis!!)}"
@@ -513,7 +513,7 @@ fun AddDebtDialog(
                     if (reminderDateMillis != null) {
                         IconButton(
                             onClick = { reminderDateMillis = null },
-                            modifier = Modifier.size(48.dp)
+                            modifier = Modifier.size(DiwaniSizes.touchTarget)
                         ) {
                             Icon(Icons.Default.Close, contentDescription = "إزالة التذكير")
                         }
@@ -536,7 +536,7 @@ fun AddDebtDialog(
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag("debt_note_input"),
-                    shape = RoundedCornerShape(12.dp)
+                    shape = MaterialTheme.shapes.small
                 )
 
                 OutlinedTextField(
@@ -547,13 +547,13 @@ fun AddDebtDialog(
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag("collateral_input"),
-                    shape = RoundedCornerShape(12.dp)
+                    shape = MaterialTheme.shapes.small
                 )
 
                 if (collateralText.isNotBlank()) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        horizontalArrangement = Arrangement.spacedBy(DiwaniSpacing.sm)
                     ) {
                         val types = listOf(
                             "device" to "جهاز",
@@ -607,7 +607,7 @@ fun AddDebtDialog(
                     )
                 },
                 modifier = Modifier
-                    .heightIn(min = 48.dp)
+                    .heightIn(min = DiwaniSizes.touchTarget)
                     .testTag("save_debt_btn")
             ) {
                 Text(if (isEditing) "حفظ التعديلات" else "حفظ الدين")
@@ -616,7 +616,7 @@ fun AddDebtDialog(
         dismissButton = {
             TextButton(
                 onClick = onDismiss,
-                modifier = Modifier.heightIn(min = 48.dp)
+                modifier = Modifier.heightIn(min = DiwaniSizes.touchTarget)
             ) {
                 Text("إلغاء")
             }
