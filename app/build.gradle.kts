@@ -13,7 +13,7 @@ android {
   buildToolsVersion = "36.1.0"
 
   // Change versionName only; versionCode is derived: 1.093 → 1093.
-  val appVersion = "1.095"
+  val appVersion = "1.097"
 
   defaultConfig {
     applicationId = "com.aistudio.diwani.kdqyzw"
