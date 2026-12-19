@@ -6,20 +6,26 @@ import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.data.*
+import com.example.utils.BackupStorage
 import com.example.utils.InvoiceData
 import com.example.utils.InvoiceOcrEngine
 import com.example.utils.InvoiceScannerHelper
 import com.example.utils.NotificationHelper
 import com.example.utils.PdfExportHelper
 import kotlinx.coroutines.flow.*
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
+import java.text.SimpleDateFormat
+import java.util.Date
 import java.util.Calendar
 import java.util.Locale
 
 enum class Screen {
     DASHBOARD,
     EXPENSES,
+    REMINDERS,
     PARTY_DETAILS,
     CUSTOMER_PREVIEW,
     TRASH,
@@ -130,13 +136,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     // Party CRUD
-    fun addParty(name: String, phone: String, preferredCurrency: String) {
+    fun addParty(name: String, phone: String, preferredCurrency: String, partyType: String = "customer") {
         viewModelScope.launch {
             repository.insertParty(
                 Party(
                     name = name.trim(),
                     phone = phone.trim(),
-                    preferredCurrency = preferredCurrency
+                    preferredCurrency = preferredCurrency,
+                    partyType = partyType
                 )
             )
         }
@@ -145,6 +152,25 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun updateParty(party: Party) {
         viewModelScope.launch {
             repository.updateParty(party.copy(name = party.name.trim(), phone = party.phone.trim()))
+        }
+    }
+
+    fun importContacts(contacts: List<com.example.utils.DeviceContact>, onDone: (Int) -> Unit) {
+        viewModelScope.launch {
+            val added = withContext(Dispatchers.IO) {
+                val existing = repository.parties.first().map { it.phone }
+                val parsed = com.example.utils.ContactImporter.normalizeContacts(
+                    contacts.map { it.name to it.phone }
+                )
+                val fresh = com.example.utils.ContactImporter.filterNewContacts(parsed, existing.toSet())
+                for (c in fresh) {
+                    repository.insertParty(
+                        Party(name = c.name, phone = c.phone, partyType = "customer")
+                    )
+                }
+                fresh.size
+            }
+            onDone(added)
         }
     }
 
@@ -158,14 +184,17 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         collateral: String?,
         collateralType: String?,
         originalExchangeRate: Double?,
-        customDate: Long? = null
+        customDate: Long? = null,
+        partyType: String = "customer",
+        attachmentPath: String? = null
     ) {
         viewModelScope.launch {
             val partyId = repository.insertParty(
                 Party(
                     name = name.trim(),
                     phone = phone.trim(),
-                    preferredCurrency = preferredCurrency
+                    preferredCurrency = preferredCurrency,
+                    partyType = partyType
                 )
             ).toInt()
 
@@ -181,7 +210,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                         collateral = collateral,
                         collateralType = collateralType,
                         originalExchangeRate = originalExchangeRate ?: defaultExchangeRate(),
-                        recordedBy = currentRecorderName()
+                        recordedBy = currentRecorderName(),
+                        attachmentPath = attachmentPath
                     )
                 )
             }
@@ -199,10 +229,25 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun deleteParty(party: Party) {
-        viewModelScope.launch {
-            val deletedDebtIds = repository.deletePartyWithData(party)
+        viewModelScope.launch(Dispatchers.IO) {
+            // Permanent deletion runs from the recycle bin, so include soft-deleted debts too.
+            val partyDebts = runCatching { repository.getAllDebtsForParty(party.id) }.getOrDefault(emptyList())
+            for (d in partyDebts) {
+                runCatching { deleteDebtAttachmentFiles(d) }
+            }
+
+            val deletedDebtIds = runCatching { repository.deletePartyWithData(party) }
+                .getOrElse {
+                    // Fallback: ensure the person row is removed even if attachment/cleanup path fails.
+                    runCatching {
+                        val ids = repository.getAllDebtsForParty(party.id).map { it.id }
+                        repository.deletePartyWithData(party)
+                        ids
+                    }.getOrDefault(emptyList())
+                }
+
             for (debtId in deletedDebtIds) {
-                NotificationHelper.cancelDebtReminder(getApplication(), debtId)
+                runCatching { NotificationHelper.cancelDebtReminder(getApplication(), debtId) }
             }
         }
     }
@@ -219,7 +264,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         originalExchangeRate: Double?,
         reminderDate: Long? = null,
         customDate: Long? = null,
-        partyName: String
+        partyName: String,
+        attachmentPath: String? = null
     ) {
         if (amount <= 0) return
         viewModelScope.launch {
@@ -236,7 +282,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     collateralType = collateralType,
                     originalExchangeRate = originalExchangeRate ?: defaultExchangeRate(),
                     reminderDate = adjustedReminder,
-                    recordedBy = currentRecorderName()
+                    recordedBy = currentRecorderName(),
+                    attachmentPath = attachmentPath
                 )
             ).toInt()
 
@@ -282,6 +329,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun deleteDebt(debt: Debt) {
         viewModelScope.launch {
+            deleteDebtAttachmentFiles(debt)
             repository.deleteDebtWithPayments(debt)
             NotificationHelper.cancelDebtReminder(getApplication(), debt.id)
         }
@@ -308,6 +356,18 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun emptyTrash() {
         viewModelScope.launch {
+            // Permanent deletion from the recycle bin also removes attachment files.
+            try {
+                val trashedDebts = repository.deletedDebts.first()
+                for (d in trashedDebts) deleteDebtAttachmentFiles(d)
+                val trashedParties = repository.deletedParties.first()
+                for (p in trashedParties) {
+                    val partyDebts = repository.getAllDebtsForParty(p.id)
+                    for (d in partyDebts) deleteDebtAttachmentFiles(d)
+                }
+            } catch (_: Exception) {
+                // Never let attachment cleanup block emptying the recycle bin.
+            }
             val removedIds = repository.emptyTrash()
             for (debtId in removedIds) {
                 NotificationHelper.cancelDebtReminder(getApplication(), debtId)
@@ -349,8 +409,26 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun removeAttachment(path: String?) {
+        if (path.isNullOrBlank()) return
+        com.example.utils.AttachmentStore.delete(getApplication(), path)
+    }
+
+    private suspend fun deleteDebtAttachmentFiles(debt: Debt) {
+        val payments = repository.getPaymentsForDebt(debt.id).first()
+        for (p in payments) removeAttachment(p.attachmentPath)
+        removeAttachment(debt.attachmentPath)
+    }
+
     // Payment CRUD
-    fun recordPayment(debtId: Int, amount: Double, exchangeRate: Double?, debt: Debt, partyName: String) {
+    fun recordPayment(
+        debtId: Int,
+        amount: Double,
+        exchangeRate: Double?,
+        debt: Debt,
+        partyName: String,
+        attachmentPath: String? = null
+    ) {
         if (amount <= 0) return
         viewModelScope.launch {
             repository.insertPayment(
@@ -358,7 +436,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     debtId = debtId,
                     amount = amount,
                     exchangeRate = exchangeRate ?: defaultExchangeRate(),
-                    recordedBy = currentRecorderName()
+                    recordedBy = currentRecorderName(),
+                    attachmentPath = attachmentPath
                 )
             )
 
@@ -372,6 +451,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun deletePayment(payment: Payment) {
         viewModelScope.launch {
+            removeAttachment(payment.attachmentPath)
             repository.deletePayment(payment)
         }
     }
@@ -563,52 +643,128 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         return totalUsdDifference
     }
 
-    // Export complete state to shareable files (Excel CSV, JSON, SQLite DB3)
-    fun getBackupCsvFile(context: Context, onSuccess: (File?) -> Unit) {
+    // 1.098: backups are saved locally on the device (Downloads/ديوني) — CSV, JSON and full ZIP with attachments.
+    private fun backupStamp(): String =
+        SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())
+
+    fun saveBackupCsvToDevice(context: Context, onResult: (BackupStorage.SavedBackup?) -> Unit) {
         viewModelScope.launch {
-            onSuccess(repository.exportBackupCsvFile(context))
+            val saved = withContext(Dispatchers.IO) {
+                val csv = repository.exportBackupCsv()
+                BackupStorage.saveToDevice(
+                    context,
+                    "diwani_backup_${backupStamp()}.csv",
+                    "text/csv",
+                    csv.toByteArray(Charsets.UTF_8)
+                )
+            }
+            onResult(saved)
         }
     }
 
-    fun getBackupJsonFile(context: Context, onSuccess: (File?) -> Unit) {
+    fun saveBackupJsonToDevice(context: Context, onResult: (BackupStorage.SavedBackup?) -> Unit) {
         viewModelScope.launch {
-            onSuccess(repository.exportBackupJsonFile(context))
+            val saved = withContext(Dispatchers.IO) {
+                val json = repository.exportBackupJson()
+                BackupStorage.saveToDevice(
+                    context,
+                    "diwani_backup_${backupStamp()}.json",
+                    "application/json",
+                    json.toByteArray(Charsets.UTF_8)
+                )
+            }
+            onResult(saved)
         }
     }
 
-    fun getBackupDb3File(context: Context, onSuccess: (File?) -> Unit) {
+    fun saveBackupZipToDevice(context: Context, onResult: (BackupStorage.SavedBackup?) -> Unit) {
         viewModelScope.launch {
-            onSuccess(repository.exportBackupDb3File(context))
+            val saved = withContext(Dispatchers.IO) {
+                val zip = repository.exportBackupZipBytes(context) ?: return@withContext null
+                BackupStorage.saveToDevice(
+                    context,
+                    "diwani_backup_${backupStamp()}.zip",
+                    "application/zip",
+                    zip
+                )
+            }
+            onResult(saved)
         }
     }
 
     fun previewBackup(jsonStr: String, onPreviewReady: (BackupPreview?) -> Unit) {
-        onPreviewReady(repository.parseBackupJsonPreview(jsonStr))
+        viewModelScope.launch {
+            val preview = try {
+                withContext(Dispatchers.IO) { repository.parseBackupJsonPreview(jsonStr) }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                null
+            } catch (_: OutOfMemoryError) {
+                null
+            }
+            onPreviewReady(preview)
+        }
     }
 
-    fun executeImport(jsonStr: String, mode: String, onFinished: (Boolean) -> Unit) {
+    fun previewBackupZip(zipBytes: ByteArray, onPreviewReady: (BackupPreview?) -> Unit) {
+        viewModelScope.launch {
+            val preview = try {
+                withContext(Dispatchers.IO) { repository.parseBackupZipPreview(zipBytes) }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                null
+            } catch (_: OutOfMemoryError) {
+                null
+            }
+            onPreviewReady(preview)
+        }
+    }
+
+    fun executeImport(jsonStr: String, mode: String, context: Context?, onFinished: (Boolean) -> Unit) {
         viewModelScope.launch {
             _importProgress.value = Pair(0, 100)
-            val success = repository.importBackupJson(jsonStr, mode) { done, total ->
-                _importProgress.value = Pair(done, total)
+            val success = try {
+                withContext(Dispatchers.IO) {
+                    repository.importBackupJson(jsonStr, mode, context) { done, total ->
+                        _importProgress.value = Pair(done, total)
+                    }
+                }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                _importProgress.value = null
+                throw e
+            } catch (_: Exception) {
+                false
+            } catch (_: OutOfMemoryError) {
+                false
             }
             _importProgress.value = null
             onFinished(success)
         }
     }
 
-    fun previewDb3(context: Context, uri: Uri, onPreviewReady: (BackupPreview?) -> Unit) {
-        viewModelScope.launch {
-            val preview = repository.parseDb3Preview(context, uri)
-            onPreviewReady(preview)
-        }
-    }
-
-    fun executeImportDb3(context: Context, uri: Uri, mode: String, onFinished: (Boolean) -> Unit) {
+    fun executeImportZip(
+        context: Context,
+        zipBytes: ByteArray,
+        mode: String,
+        onFinished: (Boolean) -> Unit
+    ) {
         viewModelScope.launch {
             _importProgress.value = Pair(0, 100)
-            val success = repository.importBackupDb3(context, uri, mode) { done, total ->
-                _importProgress.value = Pair(done, total)
+            val success = try {
+                withContext(Dispatchers.IO) {
+                    repository.importBackupZip(context, zipBytes, mode) { done, total ->
+                        _importProgress.value = Pair(done, total)
+                    }
+                }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                _importProgress.value = null
+                throw e
+            } catch (_: Exception) {
+                false
+            } catch (_: OutOfMemoryError) {
+                false
             }
             _importProgress.value = null
             onFinished(success)

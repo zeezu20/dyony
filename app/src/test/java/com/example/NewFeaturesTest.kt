@@ -1,6 +1,7 @@
 package com.example
 
 import android.app.Application
+import android.content.Context
 import android.net.Uri
 import android.os.Looper
 import androidx.compose.ui.test.*
@@ -11,7 +12,10 @@ import com.example.data.*
 import com.example.ui.MainScreen
 import com.example.ui.MainViewModel
 import com.example.ui.Screen
+import com.example.utils.AttachmentStore
+import com.example.utils.BackupArchive
 import com.example.utils.PdfExportHelper
+import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -39,6 +43,8 @@ class NewFeaturesTest {
     @Before
     fun setup() {
         app = ApplicationProvider.getApplicationContext()
+        app.getSharedPreferences("diwani_prefs", Context.MODE_PRIVATE)
+            .edit().putBoolean("onboarding_seen", true).apply()
         runBlocking(kotlinx.coroutines.Dispatchers.IO) {
             AppDatabase.getDatabase(app).clearAllTables()
         }
@@ -207,41 +213,56 @@ class NewFeaturesTest {
         assertEquals(1, repo.deletedDebts.first().size)
         assertEquals(1, repo.teamMembers.first().size)
 
-        // DB3 round-trip (must use disk-backed AppDatabase.getDatabase so .db3 file on disk has the rows)
-        val diskRepo = DebtRepository(AppDatabase.getDatabase(app))
-        val diskMemberId = diskRepo.insertTeamMember(
-            TeamMember(name = "كادر المبيعات", email = "sales@test.com", role = "member", isActive = true)
-        ).toInt()
-        assertTrue(diskMemberId > 0)
-        val diskPartyActive = diskRepo.insertParty(
-            Party(name = "سالم جاسم", phone = "07712345678", preferredCurrency = "USD", shareCode = "SLM9988")
-        ).toInt()
-        val diskPartyDeleted = diskRepo.insertParty(
-            Party(name = "محذوف سابقاً", phone = "07799998888", shareCode = "DEL1122", isDeleted = true, deletedAt = 1700000000000L)
-        ).toInt()
-        val diskDebtActive = diskRepo.insertDebt(
-            Debt(partyId = diskPartyActive, type = "credit", amount = 450.0, currency = "USD", recordedBy = "كادر المبيعات")
-        ).toInt()
-        diskRepo.insertDebt(
-            Debt(partyId = diskPartyDeleted, type = "credit", amount = 90.0, currency = "USD", recordedBy = "المالك", isDeleted = true, deletedAt = 1700000000000L)
+        // 1.098: full ZIP archive round-trip (JSON + attachment images) replaces the removed .db3 flow
+        val attName = com.example.utils.AttachmentStore.saveBytes(
+            app,
+            "debt_test_receipt.jpg",
+            byteArrayOf(1, 2, 3, 4, 5, 6, 7, 8)
         )
-        diskRepo.insertPayment(Payment(debtId = diskDebtActive, amount = 50.0, recordedBy = "كادر المبيعات"))
-
-        val db3File = diskRepo.exportBackupDb3File(app)
-        assertNotNull(db3File)
-        assertTrue(db3File!!.exists())
-        val db3Uri = Uri.fromFile(db3File)
-        val preview = repo.parseDb3Preview(app, db3Uri)
+        assertNotNull(attName)
+        val zipBytes = repo.exportBackupZipBytes(app)
+        assertNotNull(zipBytes)
+        val preview = repo.parseBackupZipPreview(zipBytes!!)
         assertNotNull(preview)
-        assertTrue(preview!!.partiesCount >= 2)
-        val db3Imported = repo.importBackupDb3(app, db3Uri, "replace") { _, _ -> }
-        assertTrue(db3Imported)
+        assertTrue(preview!!.partiesCount >= 1)
+        assertEquals(1, preview.attachmentsCount)
+        val zipImported = repo.importBackupZip(app, zipBytes, "replace") { _, _ -> }
+        assertTrue(zipImported)
         assertEquals("SLM9988", repo.parties.first().single().shareCode)
         assertEquals("كادر المبيعات", repo.debts.first().single().recordedBy)
         assertEquals(1, repo.deletedParties.first().size)
         assertEquals(1, repo.deletedDebts.first().size)
         assertEquals(1, repo.teamMembers.first().size)
-        db3File.delete()
+        val restoredAtt = com.example.utils.AttachmentStore.resolve(app, "debt_test_receipt.jpg")
+        assertNotNull(restoredAtt)
+        assertEquals(8L, restoredAtt!!.length())
+    }
+
+    @Test
+    fun `json v5 preserves partyType phone E164 and attachment paths`(): Unit = runBlocking {
+        val pid = repo.insertParty(
+            Party(name = "مورد الأجهزة", phone = "07701234567", partyType = "supplier")
+        ).toInt()
+        val did = repo.insertDebt(
+            Debt(
+                partyId = pid,
+                type = "debit",
+                amount = 200.0,
+                currency = "USD",
+                attachmentPath = "debt_${pid}_1.jpg"
+            )
+        ).toInt()
+        repo.insertPayment(Payment(debtId = did, amount = 50.0, attachmentPath = "payment_1.jpg"))
+
+        val json = repo.exportBackupJson()
+        assertTrue(json.contains("\"schemaVersion\": 5") || json.contains("\"schemaVersion\":5"))
+        assertTrue(repo.importBackupJson(json, "replace") { _, _ -> })
+
+        val party = repo.parties.first().single()
+        assertEquals("supplier", party.partyType)
+        assertEquals("+9647701234567", party.phone)
+        assertEquals("debt_${pid}_1.jpg", repo.debts.first().single().attachmentPath)
+        assertEquals("payment_1.jpg", repo.payments.first().single().attachmentPath)
     }
 
     @Test
@@ -411,4 +432,122 @@ class NewFeaturesTest {
             vm.activeTeamMember.value?.name == "مصطفى كامل"
         }
     }
+    @Test
+    fun `party header stays compact with long phone and actions on their own row`() {
+        val vm = MainViewModel(app)
+        val pid = runBlocking(kotlinx.coroutines.Dispatchers.IO) {
+            vm.repository.insertParty(
+                Party(
+                    name = "جمعان فدعم خليل السالم",
+                    phone = "07701234567",
+                    preferredCurrency = "USD",
+                    shareCode = "JAM2026",
+                    partyType = "supplier"
+                )
+            ).toInt()
+        }
+        composeTestRule.setContent { MainScreen(viewModel = vm) }
+        composeTestRule.waitUntil(timeoutMillis = 5000) {
+            Shadows.shadowOf(Looper.getMainLooper()).idle()
+            runBlocking(kotlinx.coroutines.Dispatchers.IO) { vm.repository.parties.first().isNotEmpty() }
+        }
+        vm.navigateTo(Screen.PARTY_DETAILS, pid)
+        composeTestRule.waitUntil(timeoutMillis = 5000) {
+            Shadows.shadowOf(Looper.getMainLooper()).idle()
+            composeTestRule.onAllNodesWithTag("party_details_list").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeTestRule.waitForIdle()
+
+        val metaHeight = composeTestRule.onNodeWithTag("party_header_meta")
+            .fetchSemanticsNode().boundsInRoot.height
+        assertTrue("header meta should stay one line, was $metaHeight px", metaHeight < 200f)
+        val badgeHeight = composeTestRule.onNodeWithTag("party_type_badge_details")
+            .fetchSemanticsNode().boundsInRoot.height
+        assertTrue("party badge should not wrap vertically, was $badgeHeight px", badgeHeight < 150f)
+        composeTestRule.onNodeWithTag("edit_party_btn").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("export_party_pdf_btn").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("print_party_pdf_btn").assertIsDisplayed()
+    }
+
+    @Test
+    fun `dashboard quick delete moves party to trash and permanent delete removes everything`() {
+        val vm = MainViewModel(app)
+        val pid = runBlocking(kotlinx.coroutines.Dispatchers.IO) {
+            val id = vm.repository.insertParty(
+                Party(name = "مازن حذف", phone = "07709998877", shareCode = "MAZ12345")
+            ).toInt()
+            val did = vm.repository.insertDebt(
+                Debt(partyId = id, type = "credit", amount = 300.0, currency = "USD")
+            ).toInt()
+            vm.repository.insertPayment(Payment(debtId = did, amount = 50.0))
+            id
+        }
+        composeTestRule.setContent { MainScreen(viewModel = vm) }
+        composeTestRule.waitUntil(timeoutMillis = 5000) {
+            Shadows.shadowOf(Looper.getMainLooper()).idle()
+            runBlocking(kotlinx.coroutines.Dispatchers.IO) { vm.repository.parties.first().any { it.id == pid } }
+        }
+        composeTestRule.onNodeWithTag("tab_persons").performClick()
+        composeTestRule.onNodeWithTag("dashboard_list").performScrollToNode(hasTestTag("quick_delete_party_$pid"))
+        composeTestRule.onNodeWithTag("quick_delete_party_$pid").performClick()
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithText("نقل إلى سلة المحذوفات").assertIsDisplayed()
+        composeTestRule.onNodeWithText("نقل للسلة").performClick()
+        composeTestRule.waitUntil(timeoutMillis = 5000) {
+            Shadows.shadowOf(Looper.getMainLooper()).idle()
+            runBlocking(kotlinx.coroutines.Dispatchers.IO) { vm.repository.deletedParties.first().any { it.id == pid } }
+        }
+        assertTrue(runBlocking(kotlinx.coroutines.Dispatchers.IO) { vm.repository.parties.first().none { it.id == pid } })
+
+        // Permanent delete from trash
+        composeTestRule.onNodeWithTag("menu_drawer_btn").performClick()
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithTag("drawer_trash_item").performClick()
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithTag("trash_parties_tab").performClick()
+        composeTestRule.onNodeWithTag("trash_list").performScrollToNode(hasTestTag("perm_delete_party_btn_$pid"))
+        composeTestRule.onNodeWithTag("perm_delete_party_btn_$pid").performClick()
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithTag("confirm_perm_delete_party_btn").performClick()
+        composeTestRule.waitUntil(timeoutMillis = 5000) {
+            Shadows.shadowOf(Looper.getMainLooper()).idle()
+            runBlocking(kotlinx.coroutines.Dispatchers.IO) {
+                vm.repository.deletedParties.first().isEmpty() && vm.repository.payments.first().isEmpty()
+            }
+        }
+        assertTrue(runBlocking(kotlinx.coroutines.Dispatchers.IO) { vm.repository.parties.first().isEmpty() })
+    }
+
+    @Test
+    fun `zip backup import streams attachments and corrupt archive returns null safely`(): Unit = runBlocking {
+        val pid = repo.insertParty(Party(name = "زبون ZIP", phone = "07701230000", partyType = "supplier")).toInt()
+        repo.insertDebt(
+            Debt(partyId = pid, type = "credit", amount = 90.0, currency = "USD", attachmentPath = "receipt_zip.jpg")
+        )
+        val json = repo.exportBackupJson()
+        val attachmentBytes = ByteArray(4096) { (it % 251).toByte() }
+        val zip = BackupArchive.buildZip(
+            listOf(
+                BackupArchive.BACKUP_JSON_ENTRY to json.toByteArray(Charsets.UTF_8),
+                BackupArchive.ATTACHMENTS_PREFIX + "receipt_zip.jpg" to attachmentBytes
+            )
+        )
+        val preview = repo.parseBackupZipPreview(zip)
+        assertNotNull(preview)
+        assertEquals(1, preview!!.attachmentsCount)
+        assertTrue(repo.importBackupZip(app, zip, "replace") { _, _ -> })
+        assertEquals("زبون ZIP", repo.parties.first().single().name)
+        val restored = AttachmentStore.readBytes(app, "receipt_zip.jpg")
+        assertNotNull(restored)
+        assertArrayEquals(attachmentBytes, restored)
+        AttachmentStore.delete(app, "receipt_zip.jpg")
+
+        // Corrupt / truncated archive must not throw.
+        assertNull(repo.parseBackupZipPreview(byteArrayOf(0x50, 0x4B, 0x03, 0x04, 0x00)))
+        assertFalse(repo.importBackupZip(app, byteArrayOf(0x50, 0x4B, 0x03, 0x04, 0x00), "merge") { _, _ -> })
+        // Malformed JSON import must fail cleanly and leave existing data intact.
+        assertFalse(repo.importBackupJson("{not valid json", "merge") { _, _ -> })
+        assertEquals("زبون ZIP", repo.parties.first().single().name)
+    }
+
 }

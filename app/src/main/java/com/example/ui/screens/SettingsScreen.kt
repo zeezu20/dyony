@@ -2,6 +2,11 @@ package com.example.ui.screens
 
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
+import com.example.utils.AppRating
+import com.example.utils.ScheduledReminderScheduler
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -25,6 +30,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.BuildConfig
+import com.example.ui.theme.DiwaniRed
 import com.example.ui.theme.DiwaniSizes
 import com.example.ui.theme.DiwaniSpacing
 import com.example.ui.UpdateDialog
@@ -32,6 +38,9 @@ import com.example.utils.ApkDownloader
 import com.example.utils.ChangelogRepository
 import com.example.utils.UpdateChecker
 import com.example.utils.UpdateInfo
+import com.example.utils.WhatsAppHelper
+import com.example.utils.BiometricLock
+import androidx.fragment.app.FragmentActivity
 import kotlinx.coroutines.launch
 
 @Composable
@@ -39,7 +48,8 @@ fun SettingsScreen(
     settingsMap: Map<String, String>,
     onSaveSetting: (key: String, value: String) -> Unit,
     onLockAppNow: () -> Unit,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    onReplayOnboarding: () -> Unit = {}
 ) {
     val context = LocalContext.current
     BackHandler { onBack() }
@@ -52,7 +62,41 @@ fun SettingsScreen(
     var pinCodeInput by remember { mutableStateOf(settingsMap["pin_code"] ?: "") }
     var goldPriceInput by remember { mutableStateOf(settingsMap["default_gold_price"] ?: "85") }
     var exchangeRateInput by remember { mutableStateOf(settingsMap["default_exchange_rate"] ?: "1500") }
+    var storeNameInput by remember { mutableStateOf(settingsMap["store_name"] ?: "") }
+    var templateInput by remember { mutableStateOf(settingsMap["whatsapp_template"] ?: WhatsAppHelper.DEFAULT_TEMPLATE) }
     var showChangelog by remember { mutableStateOf(false) }
+    val dailyOverdueEnabled = settingsMap[ScheduledReminderScheduler.KEY_DAILY_OVERDUE] == "true"
+    val preDueEnabled = settingsMap[ScheduledReminderScheduler.KEY_PRE_DUE] == "true"
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { }
+    fun requestNotificationPermissionIfNeeded() {
+        if (android.os.Build.VERSION.SDK_INT >= 33 &&
+            ContextCompat.checkSelfPermission(
+                context,
+                android.Manifest.permission.POST_NOTIFICATIONS
+            ) != android.content.pm.PackageManager.PERMISSION_GRANTED
+        ) {
+            notificationPermissionLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
+    fun updateScheduledSetting(key: String, value: String) {
+        onSaveSetting(key, value)
+        ScheduledReminderScheduler.refresh(context, settingsMap + (key to value))
+        if (value == "true") requestNotificationPermissionIfNeeded()
+    }
+    val activity = remember(context) {
+        var c = context
+        while (c is android.content.ContextWrapper && c !is FragmentActivity) c = c.baseContext
+        c as? FragmentActivity
+    }
+    var biometricActive by remember {
+        mutableStateOf(settingsMap["biometric_enabled"] == "true" && BiometricLock.hasVault(context))
+    }
+    var showBiometricPinDialog by remember { mutableStateOf(false) }
+    var biometricPinInput by remember { mutableStateOf("") }
+    var biometricError by remember { mutableStateOf("") }
+    var biometricBusy by remember { mutableStateOf(false) }
     var manualUpdate by remember { mutableStateOf<UpdateInfo?>(null) }
     var updateCheckMessage by remember { mutableStateOf<String?>(null) }
     val updateScope = rememberCoroutineScope()
@@ -62,6 +106,10 @@ fun SettingsScreen(
         pinCodeInput = settingsMap["pin_code"] ?: ""
         goldPriceInput = settingsMap["default_gold_price"] ?: "85"
         exchangeRateInput = settingsMap["default_exchange_rate"] ?: "1500"
+    }
+    LaunchedEffect(settingsMap["store_name"], settingsMap["whatsapp_template"]) {
+        storeNameInput = settingsMap["store_name"] ?: ""
+        templateInput = settingsMap["whatsapp_template"] ?: WhatsAppHelper.DEFAULT_TEMPLATE
     }
 
     Box(
@@ -207,7 +255,136 @@ fun SettingsScreen(
                             Text("قفل التطبيق الآن")
                         }
                     }
+
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+
+                    // 1.098: biometric lock (fingerprint / face) next to PIN
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "قفل التطبيق بالبصمة / الوجه",
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Text(
+                                text = if (!isPinEnabled) "يتطلب تفعيل قفل PIN أولاً (يبقى PIN بديلاً دائماً)"
+                                else "فتح التطبيق ببصمة الإصبع أو الوجه عبر Android Keystore",
+                                fontSize = 12.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Switch(
+                            checked = biometricActive,
+                            onCheckedChange = { enabled ->
+                                if (enabled) {
+                                    if (!isPinEnabled) {
+                                        Toast.makeText(
+                                            context,
+                                            "فعّل قفل التطبيق برمز PIN أولاً ثم أضف البصمة",
+                                            Toast.LENGTH_LONG
+                                        ).show()
+                                    } else if (!BiometricLock.isBiometricAvailable(context)) {
+                                        Toast.makeText(
+                                            context,
+                                            "البصمة أو الوجه غير متاح على هذا الجهاز",
+                                            Toast.LENGTH_LONG
+                                        ).show()
+                                    } else {
+                                        biometricPinInput = ""
+                                        biometricError = ""
+                                        showBiometricPinDialog = true
+                                    }
+                                } else {
+                                    BiometricLock.disable(context)
+                                    biometricActive = false
+                                    onSaveSetting("biometric_enabled", "false")
+                                    Toast.makeText(context, "تم تعطيل القفل بالبصمة", Toast.LENGTH_SHORT).show()
+                                }
+                            },
+                            modifier = Modifier.testTag("biometric_lock_switch")
+                        )
+                    }
                 }
+            }
+
+            if (showBiometricPinDialog) {
+                AlertDialog(
+                    onDismissRequest = { if (!biometricBusy) showBiometricPinDialog = false },
+                    title = { Text("تفعيل القفل بالبصمة") },
+                    text = {
+                        Column(verticalArrangement = Arrangement.spacedBy(DiwaniSpacing.sm)) {
+                            Text(
+                                "أدخل رمز PIN الحالي للتأكيد مرة واحدة. لا يُخزَّن الرمز في خزنة البصمة — الخزنة تحتفظ فقط بقيمة عشوائية مشفرة.",
+                                fontSize = 12.sp
+                            )
+                            OutlinedTextField(
+                                value = biometricPinInput,
+                                onValueChange = { raw ->
+                                    biometricPinInput = raw.filter { it.isDigit() }.take(4)
+                                    biometricError = ""
+                                },
+                                label = { Text("رمز PIN الحالي") },
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+                                singleLine = true,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("biometric_pin_confirm_input"),
+                                shape = MaterialTheme.shapes.small
+                            )
+                            if (biometricError.isNotEmpty()) {
+                                Text(
+                                    text = biometricError,
+                                    color = DiwaniRed,
+                                    fontSize = 12.sp,
+                                    modifier = Modifier.testTag("biometric_pin_error")
+                                )
+                            }
+                        }
+                    },
+                    confirmButton = {
+                        TextButton(
+                            enabled = !biometricBusy && biometricPinInput.length == 4,
+                            modifier = Modifier.testTag("biometric_enable_confirm_btn"),
+                            onClick = {
+                                val effectivePin = (settingsMap["pin_code"] ?: "1234")
+                                    .filter { it.isDigit() }.take(4).ifEmpty { "1234" }
+                                if (biometricPinInput != effectivePin) {
+                                    biometricError = "رمز PIN غير صحيح"
+                                } else if (activity == null) {
+                                    biometricError = "تعذر الوصول إلى النشاط"
+                                } else {
+                                    biometricBusy = true
+                                    biometricError = ""
+                                    BiometricLock.enable(activity) { ok, msg ->
+                                        biometricBusy = false
+                                        if (ok) {
+                                            biometricActive = true
+                                            onSaveSetting("biometric_enabled", "true")
+                                            showBiometricPinDialog = false
+                                            Toast.makeText(
+                                                context,
+                                                "تم تفعيل القفل بالبصمة بنجاح",
+                                                Toast.LENGTH_SHORT
+                                            ).show()
+                                        } else {
+                                            biometricError = msg ?: "تعذر تفعيل القفل بالبصمة"
+                                        }
+                                    }
+                                }
+                            }
+                        ) { Text(if (biometricBusy) "جارٍ التحقق..." else "تفعيل") }
+                    },
+                    dismissButton = {
+                        TextButton(
+                            enabled = !biometricBusy,
+                            onClick = { showBiometricPinDialog = false }
+                        ) { Text("إلغاء") }
+                    }
+                )
             }
 
             // Financial Defaults Card
@@ -299,6 +476,166 @@ fun SettingsScreen(
                 }
             }
 
+            // WhatsApp reminders Card (1.098)
+            Card(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("whatsapp_settings_card"),
+                shape = MaterialTheme.shapes.medium,
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+            ) {
+                Column(
+                    modifier = Modifier.padding(DiwaniSpacing.lg),
+                    verticalArrangement = Arrangement.spacedBy(DiwaniSpacing.md)
+                ) {
+                    Text(
+                        text = "تذكيرات واتساب",
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Text(
+                        text = "اسم المتجر ورسالة التذكير التي تُرسل للعميل. المتغيرات المتاحة: {name} {balance} {currency} {store} {type} {amount} {date} {phone}",
+                        fontSize = 12.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    OutlinedTextField(
+                        value = storeNameInput,
+                        onValueChange = { raw ->
+                            storeNameInput = raw
+                            onSaveSetting("store_name", raw.trim())
+                        },
+                        label = { Text("اسم المتجر") },
+                        singleLine = true,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("whatsapp_store_name_input"),
+                        shape = MaterialTheme.shapes.small
+                    )
+                    OutlinedTextField(
+                        value = templateInput,
+                        onValueChange = { templateInput = it },
+                        label = { Text("قالب رسالة التذكير") },
+                        minLines = 4,
+                        maxLines = 8,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("whatsapp_template_input"),
+                        shape = MaterialTheme.shapes.small
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(DiwaniSpacing.sm)
+                    ) {
+                        Button(
+                            onClick = {
+                                val t = templateInput.trim().ifEmpty { WhatsAppHelper.DEFAULT_TEMPLATE }
+                                templateInput = t
+                                onSaveSetting("whatsapp_template", t)
+                                Toast.makeText(context, "تم حفظ قالب التذكير", Toast.LENGTH_SHORT).show()
+                            },
+                            modifier = Modifier
+                                .weight(1f)
+                                .heightIn(min = DiwaniSizes.touchTarget)
+                                .testTag("whatsapp_template_save_btn"),
+                            shape = MaterialTheme.shapes.small
+                        ) { Text("حفظ القالب") }
+
+                        OutlinedButton(
+                            onClick = {
+                                templateInput = WhatsAppHelper.DEFAULT_TEMPLATE
+                                onSaveSetting("whatsapp_template", WhatsAppHelper.DEFAULT_TEMPLATE)
+                            },
+                            modifier = Modifier
+                                .weight(1f)
+                                .heightIn(min = DiwaniSizes.touchTarget)
+                                .testTag("whatsapp_template_reset_btn"),
+                            shape = MaterialTheme.shapes.small
+                        ) { Text("القالب الافتراضي") }
+                    }
+                }
+            }
+
+            // 1.098: locally scheduled reminders (daily overdue + pre-due)
+            Card(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("scheduled_reminders_card"),
+                shape = MaterialTheme.shapes.medium,
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+            ) {
+                Column(
+                    modifier = Modifier.padding(DiwaniSpacing.lg),
+                    verticalArrangement = Arrangement.spacedBy(DiwaniSpacing.md)
+                ) {
+                    Text(
+                        text = "الإشعارات المجدولة",
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Text(
+                        text = "تذكيرات محلية تُرسل كل صباح في الساعة 9:00 دون إنترنت، وتُستأنف تلقائياً بعد إعادة تشغيل الجهاز.",
+                        fontSize = 12.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "تذكير بالديون المتأخرة كل صباح",
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Text(
+                                text = "الديون التي مضى عليها أكثر من 90 يوماً وما زالت غير مسددة",
+                                fontSize = 12.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Switch(
+                            checked = dailyOverdueEnabled,
+                            onCheckedChange = { checked ->
+                                updateScheduledSetting(
+                                    ScheduledReminderScheduler.KEY_DAILY_OVERDUE,
+                                    if (checked) "true" else "false"
+                                )
+                            },
+                            modifier = Modifier.testTag("daily_overdue_reminder_switch")
+                        )
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "تذكير قبل موعد الاستحقاق",
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Text(
+                                text = "تذكير بالديون التي يحين موعد سدادها خلال 24 ساعة",
+                                fontSize = 12.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Switch(
+                            checked = preDueEnabled,
+                            onCheckedChange = { checked ->
+                                updateScheduledSetting(
+                                    ScheduledReminderScheduler.KEY_PRE_DUE,
+                                    if (checked) "true" else "false"
+                                )
+                            },
+                            modifier = Modifier.testTag("pre_due_reminder_switch")
+                        )
+                    }
+                }
+            }
+
             Card(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -345,6 +682,51 @@ fun SettingsScreen(
             }
 
             AboutAppCard()
+
+            // 1.098: rating + replay onboarding
+            Card(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("help_and_rating_card"),
+                shape = MaterialTheme.shapes.medium,
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+            ) {
+                Column(
+                    modifier = Modifier.padding(DiwaniSpacing.lg),
+                    verticalArrangement = Arrangement.spacedBy(DiwaniSpacing.md)
+                ) {
+                    Text(
+                        text = "المساعدة والتقييم",
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(DiwaniSpacing.sm)
+                    ) {
+                        Button(
+                            onClick = { AppRating.openStore(context) },
+                            modifier = Modifier
+                                .weight(1f)
+                                .heightIn(min = DiwaniSizes.touchTarget)
+                                .testTag("rate_app_btn"),
+                            shape = MaterialTheme.shapes.small
+                        ) {
+                            Text("قيّم التطبيق")
+                        }
+                        OutlinedButton(
+                            onClick = onReplayOnboarding,
+                            modifier = Modifier
+                                .weight(1f)
+                                .heightIn(min = DiwaniSizes.touchTarget)
+                                .testTag("replay_onboarding_btn"),
+                            shape = MaterialTheme.shapes.small
+                        ) {
+                            Text("إعادة الجولة التعريفية")
+                        }
+                    }
+                }
+            }
 
             Card(
                 modifier = Modifier

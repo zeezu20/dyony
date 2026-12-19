@@ -20,6 +20,7 @@ import androidx.compose.material.icons.automirrored.filled.TrendingUp
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -34,6 +35,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.Debt
+import java.util.concurrent.TimeUnit
 import com.example.data.Party
 import com.example.data.Payment
 import com.example.ui.components.formatAmount
@@ -277,6 +279,9 @@ internal fun DebtsTabPartyCard(
     onClick: () -> Unit
 ) {
     val party = summary.party
+    val nowMs = remember { System.currentTimeMillis() }
+    val isSupplierParty = party.partyType == "supplier"
+    val partyTypeColor = if (isSupplierParty) DiwaniRed else DiwaniTeal
     val avatarColor = when {
         summary.netUsd > 0 || summary.netIqd > 0 -> DiwaniTeal
         summary.netUsd < 0 || summary.netIqd < 0 -> DiwaniRed
@@ -328,6 +333,21 @@ internal fun DebtsTabPartyCard(
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f, fill = false)
                         )
+                        Surface(
+                            color = partyTypeColor.copy(alpha = 0.12f),
+                            shape = CircleShape,
+                            modifier = Modifier.testTag("party_type_badge_${party.id}")
+                        ) {
+                            Text(
+                                text = if (isSupplierParty) "مورد" else "عميل",
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = partyTypeColor,
+                                maxLines = 1,
+                                softWrap = false,
+                                modifier = Modifier.padding(horizontal = DiwaniSpacing.sm, vertical = DiwaniSpacing.xs)
+                            )
+                        }
                         if (summary.hasOverdue) {
                             Surface(
                                 color = DiwaniDelay.copy(alpha = 0.14f),
@@ -449,13 +469,34 @@ internal fun DebtsTabPartyCard(
                                     overflow = TextOverflow.Ellipsis,
                                     modifier = Modifier.weight(1f)
                                 )
-                                Text(
-                                    text = formatAmount(if (rem > 0) rem else d.amount, d.currency) +
-                                        if (rem == 0.0) " ✓" else "",
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = if (isCredit) DiwaniTeal else DiwaniRed
-                                )
+                                val debtOverdue = isCredit && rem > 0.0 && (nowMs - d.date) >= TimeUnit.DAYS.toMillis(90)
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(DiwaniSpacing.xs)
+                                ) {
+                                    if (debtOverdue) {
+                                        Surface(
+                                            color = DiwaniDelay.copy(alpha = 0.16f),
+                                            shape = CircleShape,
+                                            modifier = Modifier.testTag("debt_overdue_badge_${d.id}")
+                                        ) {
+                                            Text(
+                                                text = "متأخر",
+                                                fontSize = 9.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                color = DiwaniDelay,
+                                                modifier = Modifier.padding(horizontal = DiwaniSpacing.xs, vertical = 1.dp)
+                                            )
+                                        }
+                                    }
+                                    Text(
+                                        text = formatAmount(if (rem > 0) rem else d.amount, d.currency) +
+                                            if (rem == 0.0) " ✓" else "",
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = if (isCredit) DiwaniTeal else DiwaniRed
+                                    )
+                                }
                             }
                         }
                         if (summary.partyDebts.size > 3) {
@@ -510,12 +551,37 @@ internal fun PersonsTabPartyCard(
                     modifier = Modifier.weight(1f),
                     verticalArrangement = Arrangement.spacedBy(DiwaniSpacing.xs)
                 ) {
-                    Text(
-                        text = party.name,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 16.sp,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(DiwaniSpacing.sm)
+                    ) {
+                        Text(
+                            text = party.name,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 16.sp,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false)
+                        )
+                        val isSupplier = party.partyType == "supplier"
+                        val typeColor = if (isSupplier) DiwaniRed else DiwaniTeal
+                        Surface(
+                            color = typeColor.copy(alpha = 0.12f),
+                            shape = CircleShape,
+                            modifier = Modifier.testTag("party_type_badge_persons_${party.id}")
+                        ) {
+                            Text(
+                                text = if (isSupplier) "مورد" else "عميل",
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = typeColor,
+                                maxLines = 1,
+                                softWrap = false,
+                                modifier = Modifier.padding(horizontal = DiwaniSpacing.sm, vertical = DiwaniSpacing.xs)
+                            )
+                        }
+                    }
 
                     val balanceText = buildList {
                         if (summary.netUsd != 0.0) {
@@ -579,35 +645,36 @@ internal fun PersonsTabPartyCard(
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceEvenly
+                horizontalArrangement = Arrangement.spacedBy(DiwaniSpacing.xs),
+                verticalAlignment = Alignment.CenterVertically
             ) {
                 PersonCardActionPill(
                     icon = Icons.Default.Add,
                     label = "دين جديد",
                     tint = DiwaniTeal,
                     onClick = onAddDebt,
-                    modifier = Modifier.testTag("quick_add_debt_${party.id}")
+                    modifier = Modifier.weight(1f).testTag("quick_add_debt_${party.id}")
                 )
                 PersonCardActionPill(
                     icon = Icons.Default.Visibility,
                     label = "عرض الديون",
                     tint = MaterialTheme.colorScheme.primary,
                     onClick = onViewDebts,
-                    modifier = Modifier.testTag("quick_view_debts_${party.id}")
+                    modifier = Modifier.weight(1f).testTag("quick_view_debts_${party.id}")
                 )
                 PersonCardActionPill(
                     icon = Icons.Default.Share,
                     label = "رابط الديون",
                     tint = DiwaniBlue,
                     onClick = onShareLink,
-                    modifier = Modifier.testTag("quick_share_link_${party.id}")
+                    modifier = Modifier.weight(1f).testTag("quick_share_link_${party.id}")
                 )
                 PersonCardActionPill(
                     icon = Icons.Default.DeleteOutline,
                     label = "حذف",
                     tint = DiwaniRed,
                     onClick = onSoftDelete,
-                    modifier = Modifier.testTag("quick_delete_party_${party.id}")
+                    modifier = Modifier.weight(1f).testTag("quick_delete_party_${party.id}")
                 )
             }
         }
@@ -628,7 +695,7 @@ private fun PersonCardActionPill(
         modifier = modifier
             .clip(MaterialTheme.shapes.small)
             .clickable(onClick = onClick)
-            .padding(horizontal = DiwaniSpacing.sm, vertical = DiwaniSpacing.xs)
+            .padding(horizontal = 2.dp, vertical = DiwaniSpacing.xs)
     ) {
         Box(
             modifier = Modifier
@@ -646,9 +713,13 @@ private fun PersonCardActionPill(
         }
         Text(
             text = label,
-            fontSize = 11.sp,
+            fontSize = 10.sp,
             fontWeight = FontWeight.SemiBold,
-            color = tint
+            color = tint,
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center
         )
     }
 }

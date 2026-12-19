@@ -1,10 +1,12 @@
 package com.example.data
 
 import android.content.Context
-import android.database.Cursor
-import android.database.sqlite.SQLiteDatabase
 import android.net.Uri
 import androidx.room.withTransaction
+import com.example.utils.AttachmentStore
+import com.example.utils.BackupArchive
+import com.example.utils.BackupFormats
+import com.example.utils.PhoneUtils
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
@@ -35,25 +37,28 @@ class DebtRepository(private val db: AppDatabase) {
     suspend fun getPartyById(id: Int): Party? = db.partyDao().getPartyById(id)
     suspend fun getDebtById(id: Int): Debt? = db.debtDao().getDebtById(id)
 
+    /** All debts of a party including soft-deleted ones (used for permanent deletion cleanup). */
+    suspend fun getAllDebtsForParty(partyId: Int): List<Debt> = db.debtDao().getDebtsForPartyList(partyId)
+
     private fun generateShareCode(): String =
         UUID.randomUUID().toString().replace("-", "").take(8).uppercase()
 
     suspend fun insertParty(party: Party): Long {
-        val withCode = if (party.shareCode.isBlank()) {
-            party.copy(shareCode = generateShareCode())
-        } else {
-            party
-        }
-        return db.partyDao().insertParty(withCode)
+        val prepared = party.copy(
+            phone = PhoneUtils.toStoredPhone(party.phone),
+            partyType = normalizePartyType(party.partyType),
+            shareCode = party.shareCode.ifBlank { generateShareCode() }
+        )
+        return db.partyDao().insertParty(prepared)
     }
 
     suspend fun updateParty(party: Party) {
-        val withCode = if (party.shareCode.isBlank()) {
-            party.copy(shareCode = generateShareCode())
-        } else {
-            party
-        }
-        db.partyDao().updateParty(withCode)
+        val prepared = party.copy(
+            phone = PhoneUtils.toStoredPhone(party.phone),
+            partyType = normalizePartyType(party.partyType),
+            shareCode = party.shareCode.ifBlank { generateShareCode() }
+        )
+        db.partyDao().updateParty(prepared)
     }
 
     suspend fun softDeleteParty(party: Party): List<Int> = db.withTransaction {
@@ -167,79 +172,27 @@ class DebtRepository(private val db: AppDatabase) {
         val sb = StringBuilder()
         // UTF-8 BOM so Excel displays Arabic properly
         sb.append("\uFEFF")
-        sb.append("اسم الشخص,رقم الهاتف,نوع الدين,المبلغ,العملة,تاريخ الدين,المدفوع,المتبقي,البيان / الملاحظات,الرهن / الضمان\n")
+        sb.append("اسم الشخص,رقم الهاتف,نوع الدين,المبلغ,العملة,تاريخ الدين,المدفوع,المتبقي,البيان / الملاحظات,الرهن / الضمان,نوع الطرف\n")
 
         for (d in debtsList) {
             val party = partyMap[d.partyId]
             val partyName = escapeCsvCell(party?.name ?: "غير معروف")
-            val partyPhone = escapeCsvCell(party?.phone ?: "")
+            // Keep phone as digits (no leading +) so Excel does not treat it as a formula.
+            val partyPhone = escapeCsvCell((party?.phone ?: "").trim().removePrefix("+"))
             val typeStr = if (d.type == "credit") "مستحق لنا (قرض)" else "مستحق علينا (دين)"
             val paid = (paymentsByDebt[d.id] ?: emptyList()).sumOf { it.amount }
             val remaining = (d.amount - paid).coerceAtLeast(0.0)
             val dateStr = dateFormat.format(Date(d.date))
             val noteStr = escapeCsvCell(d.note ?: "")
             val collateralStr = escapeCsvCell(d.collateral ?: "")
+            val partyTypeStr = if (normalizePartyType(party?.partyType) == "supplier") "مورد" else "عميل"
+            val amountStr = String.format(Locale.US, "%.2f", d.amount)
+            val paidStr = String.format(Locale.US, "%.2f", paid)
+            val remainingStr = String.format(Locale.US, "%.2f", remaining)
 
-            sb.append("\"$partyName\",\"$partyPhone\",\"$typeStr\",${d.amount},\"${d.currency}\",\"$dateStr\",$paid,$remaining,\"$noteStr\",\"$collateralStr\"\n")
+            sb.append("\"$partyName\",\"$partyPhone\",\"$typeStr\",$amountStr,\"${d.currency}\",\"$dateStr\",$paidStr,$remainingStr,\"$noteStr\",\"$collateralStr\",\"$partyTypeStr\"\r\n")
         }
         sb.toString()
-    }
-
-    suspend fun exportBackupCsvFile(context: Context): File? = withContext(Dispatchers.IO) {
-        try {
-            val csv = exportBackupCsv()
-            val fileName = "diwani_backup_${SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())}.csv"
-            val file = File(context.cacheDir, fileName)
-            file.writeText(csv, Charsets.UTF_8)
-            file
-        } catch (e: Exception) {
-            null
-        }
-    }
-
-    suspend fun exportBackupJsonFile(context: Context): File? = withContext(Dispatchers.IO) {
-        try {
-            val json = exportBackupJson()
-            val fileName = "diwani_backup_${SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())}.json"
-            val file = File(context.cacheDir, fileName)
-            file.writeText(json, Charsets.UTF_8)
-            file
-        } catch (e: Exception) {
-            null
-        }
-    }
-
-    // Export SQLite .db3 database file (with WAL checkpoint so all committed data is inside the single file)
-    suspend fun exportBackupDb3File(context: Context): File? = withContext(Dispatchers.IO) {
-        try {
-            val writableDb = db.openHelper.writableDatabase
-            try {
-                writableDb.query("PRAGMA wal_checkpoint(FULL)").use { cursor ->
-                    cursor.moveToFirst()
-                }
-            } catch (_: Exception) {
-                // Non-WAL / journal modes may not support wal_checkpoint; continue safely
-            }
-            val candidates = listOfNotNull(
-                writableDb.path?.takeIf { it.isNotBlank() && it != ":memory:" }?.let { File(it) },
-                context.getDatabasePath(AppDatabase.DATABASE_NAME)
-            )
-            val dbFile = candidates.firstOrNull { it.exists() && it.length() > 0 }
-            if (dbFile != null) {
-                context.cacheDir.mkdirs()
-                val tempExport = File(
-                    context.cacheDir,
-                    "diwani_backup_${SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())}.db3"
-                )
-                dbFile.copyTo(tempExport, overwrite = true)
-                tempExport
-            } else {
-                null
-            }
-        } catch (e: Exception) {
-            e.printStackTrace()
-            null
-        }
     }
 
     // JSON Backup Export
@@ -256,7 +209,7 @@ class DebtRepository(private val db: AppDatabase) {
         backupObj.put("magic", "diwani-backup-v1")
         backupObj.put("exportedAt", SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", Locale.US).format(Date()))
         backupObj.put("appVersion", "2.0.0")
-        backupObj.put("schemaVersion", 4)
+        backupObj.put("schemaVersion", 5)
 
         val countsObj = JSONObject()
         countsObj.put("parties", partiesList.size)
@@ -276,6 +229,7 @@ class DebtRepository(private val db: AppDatabase) {
                 put("id", p.id)
                 put("name", p.name)
                 put("phone", p.phone)
+                put("partyType", p.partyType)
                 put("createdAt", p.createdAt)
                 put("preferredCurrency", p.preferredCurrency)
                 put("shareCode", p.shareCode)
@@ -301,6 +255,7 @@ class DebtRepository(private val db: AppDatabase) {
                 put("collateralReturnedAt", d.collateralReturnedAt ?: JSONObject.NULL)
                 put("originalExchangeRate", d.originalExchangeRate ?: JSONObject.NULL)
                 put("reminderDate", d.reminderDate ?: JSONObject.NULL)
+                put("attachmentPath", d.attachmentPath ?: JSONObject.NULL)
                 put("recordedBy", d.recordedBy ?: JSONObject.NULL)
                 put("isDeleted", d.isDeleted)
                 put("deletedAt", d.deletedAt ?: JSONObject.NULL)
@@ -317,6 +272,7 @@ class DebtRepository(private val db: AppDatabase) {
                 put("date", p.date)
                 put("exchangeRate", p.exchangeRate ?: JSONObject.NULL)
                 put("recordedBy", p.recordedBy ?: JSONObject.NULL)
+                put("attachmentPath", p.attachmentPath ?: JSONObject.NULL)
             })
         }
         dataObj.put("payments", paymentsArray)
@@ -443,6 +399,8 @@ class DebtRepository(private val db: AppDatabase) {
                 categoriesCount = categoriesCount,
                 settingsCount = settingsCount
             )
+        } catch (e: OutOfMemoryError) {
+            null
         } catch (e: Exception) {
             parseCsvPreview(jsonStr)
         }
@@ -470,7 +428,7 @@ class DebtRepository(private val db: AppDatabase) {
                 if (!name.isNullOrEmpty()) {
                     partiesNames.add(name.lowercase())
                     validRows++
-                    val paid = cols.getOrNull(6)?.trim()?.toDoubleOrNull() ?: 0.0
+                    val paid = BackupFormats.parseNumber(cols.getOrNull(6)) ?: 0.0
                     if (paid > 0) paidRows++
                 }
             }
@@ -485,19 +443,21 @@ class DebtRepository(private val db: AppDatabase) {
                 categoriesCount = 0,
                 settingsCount = 0
             )
+        } catch (e: OutOfMemoryError) {
+            null
         } catch (e: Exception) {
             null
         }
     }
 
     // JSON Backup Import
-    suspend fun importBackupJson(jsonStr: String, mode: String, onProgress: (Int, Int) -> Unit): Boolean = withContext(Dispatchers.IO) {
+    suspend fun importBackupJson(jsonStr: String, mode: String, context: Context? = null, onProgress: (Int, Int) -> Unit): Boolean = withContext(Dispatchers.IO) {
         try {
             val jsonClean = jsonStr.trim().removePrefix("\uFEFF")
             if (jsonClean.isEmpty()) return@withContext false
 
             if (!jsonClean.startsWith("{") && !jsonClean.startsWith("[")) {
-                return@withContext importBackupCsv(jsonClean, mode, onProgress)
+                return@withContext importBackupCsv(jsonClean, mode, context, onProgress)
             }
 
             db.withTransaction {
@@ -509,6 +469,7 @@ class DebtRepository(private val db: AppDatabase) {
                     db.categoryDao().deleteAll()
                     db.settingDao().deleteAll()
                     db.teamMemberDao().deleteAll()
+                    context?.let { AttachmentStore.clearAll(it) }
                 }
 
                 val partyIdMap = mutableMapOf<String, Int>()
@@ -539,7 +500,8 @@ class DebtRepository(private val db: AppDatabase) {
                             partyId = db.partyDao().insertParty(
                                 Party(
                                     name = name,
-                                    phone = phone,
+                                    phone = PhoneUtils.toStoredPhone(phone),
+                                    partyType = normalizePartyType(item.optFirstString("partyType", "party_type")),
                                     createdAt = createdAt,
                                     preferredCurrency = preferredCurrency
                                 )
@@ -570,7 +532,8 @@ class DebtRepository(private val db: AppDatabase) {
                                         note = dNote,
                                         collateral = dCollateral,
                                         collateralType = dCollateralType,
-                                        originalExchangeRate = dRate
+                                        originalExchangeRate = dRate,
+                                        attachmentPath = dObj.optFirstString("attachmentPath", "attachment_path", "attachment")?.ifEmpty { null }
                                     )
                                 ).toInt()
 
@@ -587,7 +550,8 @@ class DebtRepository(private val db: AppDatabase) {
                                                     debtId = insertedDebtId,
                                                     amount = pAmount,
                                                     date = pDate,
-                                                    exchangeRate = pRate
+                                                    exchangeRate = pRate,
+                                                    attachmentPath = pObj.optFirstString("attachmentPath", "attachment_path", "attachment")?.ifEmpty { null }
                                                 )
                                             )
                                         }
@@ -652,7 +616,8 @@ class DebtRepository(private val db: AppDatabase) {
                         partyId = db.partyDao().insertParty(
                             Party(
                                 name = name,
-                                phone = phone,
+                                phone = PhoneUtils.toStoredPhone(phone),
+                                partyType = normalizePartyType(pObj.optFirstString("partyType", "party_type")),
                                 createdAt = createdAt,
                                 preferredCurrency = preferredCurrency,
                                 shareCode = shareCode,
@@ -738,6 +703,7 @@ class DebtRepository(private val db: AppDatabase) {
                             collateralReturnedAt = colRet,
                             originalExchangeRate = origRate,
                             reminderDate = reminder,
+                            attachmentPath = dObj.optFirstString("attachmentPath", "attachment_path", "attachment")?.ifEmpty { null },
                             recordedBy = recordedBy,
                             isDeleted = isDeleted,
                             deletedAt = deletedAt
@@ -776,7 +742,8 @@ class DebtRepository(private val db: AppDatabase) {
                                     amount = amount,
                                     date = date,
                                     exchangeRate = exRate,
-                                    recordedBy = recordedBy
+                                    recordedBy = recordedBy,
+                                    attachmentPath = pObj.optFirstString("attachmentPath", "attachment_path", "attachment")?.ifEmpty { null }
                                 )
                             )
                         }
@@ -845,13 +812,18 @@ class DebtRepository(private val db: AppDatabase) {
 
                 true
             }
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Exception) {
-            importBackupCsv(jsonStr, mode, onProgress)
+            // Malformed JSON should fail cleanly instead of falling through to CSV import.
+            false
+        } catch (e: OutOfMemoryError) {
+            false
         }
     }
 
     // Import Backup from CSV / Excel text
-    suspend fun importBackupCsv(csvStr: String, mode: String, onProgress: (Int, Int) -> Unit): Boolean = withContext(Dispatchers.IO) {
+    suspend fun importBackupCsv(csvStr: String, mode: String, context: Context? = null, onProgress: (Int, Int) -> Unit): Boolean = withContext(Dispatchers.IO) {
         try {
             val lines = csvStr.trim().removePrefix("\uFEFF").lines().filter { it.isNotBlank() }
             if (lines.isEmpty()) return@withContext false
@@ -870,12 +842,16 @@ class DebtRepository(private val db: AppDatabase) {
                     db.paymentDao().deleteAll()
                     db.debtDao().deleteAll()
                     db.partyDao().deleteAll()
+                    context?.let { AttachmentStore.clearAll(it) }
                 }
 
                 val partyCache = mutableMapOf<String, Int>()
+                val partyPhoneCache = mutableMapOf<String, Int>()
                 val existingParties = db.partyDao().getAllPartiesList()
                 for (p in existingParties) {
                     partyCache[p.name.trim().lowercase()] = p.id
+                    val digits = PhoneUtils.toE164(p.phone)
+                    if (digits.isNotEmpty()) partyPhoneCache[digits] = p.id
                 }
 
                 for (row in dataRows) {
@@ -890,19 +866,29 @@ class DebtRepository(private val db: AppDatabase) {
                         val phone = cols.getOrNull(1)?.trim() ?: ""
                         val typeStrRaw = cols.getOrNull(2)?.trim() ?: ""
                         val type = normalizeDebtType(typeStrRaw)
-                        val amount = cols.getOrNull(3)?.trim()?.toDoubleOrNull() ?: 0.0
+                        val amount = BackupFormats.parseNumber(cols.getOrNull(3)) ?: 0.0
                         val currency = cols.getOrNull(4)?.trim()?.ifEmpty { "USD" } ?: "USD"
                         val dateStr = cols.getOrNull(5)?.trim()
-                        val paidAmount = cols.getOrNull(6)?.trim()?.toDoubleOrNull() ?: 0.0
+                        val paidAmount = BackupFormats.parseNumber(cols.getOrNull(6)) ?: 0.0
                         val note = cols.getOrNull(8)?.trim()
                         val collateral = cols.getOrNull(9)?.trim()
+                        val partyType = normalizePartyType(cols.getOrNull(10))
 
                         val parsedDate = parseDateStringToMillis(dateStr)
+                        val phoneKey = if (phone.isBlank()) "" else PhoneUtils.toE164(phone)
 
                         var partyId = partyCache[name.lowercase()]
+                            ?: phoneKey.takeIf { it.isNotEmpty() }?.let { partyPhoneCache[it] }
                         if (partyId == null) {
-                            partyId = db.partyDao().insertParty(Party(name = name, phone = phone)).toInt()
+                            partyId = db.partyDao().insertParty(
+                                Party(
+                                    name = name,
+                                    phone = PhoneUtils.toStoredPhone(phone),
+                                    partyType = partyType
+                                )
+                            ).toInt()
                             partyCache[name.lowercase()] = partyId
+                            if (phoneKey.isNotEmpty()) partyPhoneCache[phoneKey] = partyId
                         }
 
                         if (amount > 0) {
@@ -934,410 +920,73 @@ class DebtRepository(private val db: AppDatabase) {
                 }
             }
             true
+        } catch (e: OutOfMemoryError) {
+            false
         } catch (e: Exception) {
             false
         }
     }
 
-    // SQLite .db3 Preview
-    suspend fun parseDb3Preview(context: Context, uri: Uri): BackupPreview? = withContext(Dispatchers.IO) {
-        val tempFile = copyUriToTempFile(context, uri) ?: return@withContext null
-        var sqLiteDb: SQLiteDatabase? = null
+    // 1.098: full backup archive (JSON + attachments) — replaces the removed .db3 flow.
+    suspend fun exportBackupZipBytes(context: Context): ByteArray? = withContext(Dispatchers.IO) {
         try {
-            sqLiteDb = openTempSqliteDatabase(tempFile) ?: return@withContext null
-            val tableNames = readUserTableNames(sqLiteDb)
-            val resolved = resolveTableNames(tableNames)
-
-            val partiesCount = resolved.partiesTable?.let { queryRowCount(sqLiteDb, it) } ?: 0
-            val debtsCount = resolved.debtsTable?.let { queryRowCount(sqLiteDb, it) } ?: 0
-            val paymentsCount = resolved.paymentsTable?.let { queryRowCount(sqLiteDb, it) } ?: 0
-            val expensesCount = resolved.expensesTable?.let { queryRowCount(sqLiteDb, it) } ?: 0
-            val categoriesCount = resolved.categoriesTable?.let { queryRowCount(sqLiteDb, it) } ?: 0
-            val settingsCount = resolved.settingsTable?.let { queryRowCount(sqLiteDb, it) } ?: 0
-            val teamCount = resolved.teamTable?.let { queryRowCount(sqLiteDb, it) } ?: 0
-
-            val total = partiesCount + debtsCount + paymentsCount + expensesCount + categoriesCount + settingsCount + teamCount
-            if (total == 0) return@withContext null
-
-            BackupPreview(
-                exportedAt = "قاعدة بيانات SQLite (.db3)",
-                partiesCount = partiesCount,
-                debtsCount = debtsCount,
-                paymentsCount = paymentsCount,
-                expensesCount = expensesCount,
-                categoriesCount = categoriesCount,
-                settingsCount = settingsCount
-            )
+            val entries = mutableListOf<Pair<String, ByteArray>>()
+            entries.add(BackupArchive.BACKUP_JSON_ENTRY to exportBackupJson().toByteArray(Charsets.UTF_8))
+            AttachmentStore.dir(context).listFiles()
+                ?.filter { it.isFile && it.length() > 0 }
+                ?.sortedBy { it.name }
+                ?.forEach { f ->
+                    entries.add(BackupArchive.ATTACHMENTS_PREFIX + f.name to f.readBytes())
+                }
+            BackupArchive.buildZip(entries)
         } catch (e: Exception) {
             null
-        } finally {
-            sqLiteDb?.close()
-            tempFile.delete()
         }
     }
 
-    // SQLite .db3 Import
-    suspend fun importBackupDb3(context: Context, uri: Uri, mode: String, onProgress: (Int, Int) -> Unit): Boolean = withContext(Dispatchers.IO) {
-        val tempFile = copyUriToTempFile(context, uri) ?: return@withContext false
-        var sqLiteDb: SQLiteDatabase? = null
+    fun parseBackupZipPreview(zipBytes: ByteArray): BackupPreview? {
+        return try {
+            val archive = BackupArchive.readBackupZip(zipBytes) ?: return null
+            val json = BackupFormats.decodeText(archive.jsonBytes)
+            val preview = parseBackupJsonPreview(json) ?: return null
+            preview.copy(attachmentsCount = archive.attachmentCount)
+        } catch (e: Exception) {
+            null
+        } catch (e: OutOfMemoryError) {
+            null
+        }
+    }
+
+    suspend fun importBackupZip(
+        context: Context,
+        zipBytes: ByteArray,
+        mode: String,
+        onProgress: (Int, Int) -> Unit
+    ): Boolean = withContext(Dispatchers.IO) {
         try {
-            sqLiteDb = openTempSqliteDatabase(tempFile) ?: return@withContext false
-            val tableNames = readUserTableNames(sqLiteDb)
-            val resolved = resolveTableNames(tableNames)
-
-            val partiesCount = resolved.partiesTable?.let { queryRowCount(sqLiteDb, it) } ?: 0
-            val debtsCount = resolved.debtsTable?.let { queryRowCount(sqLiteDb, it) } ?: 0
-            val paymentsCount = resolved.paymentsTable?.let { queryRowCount(sqLiteDb, it) } ?: 0
-            val expensesCount = resolved.expensesTable?.let { queryRowCount(sqLiteDb, it) } ?: 0
-            val categoriesCount = resolved.categoriesTable?.let { queryRowCount(sqLiteDb, it) } ?: 0
-            val settingsCount = resolved.settingsTable?.let { queryRowCount(sqLiteDb, it) } ?: 0
-            val teamCount = resolved.teamTable?.let { queryRowCount(sqLiteDb, it) } ?: 0
-
-            val totalItems = partiesCount + debtsCount + paymentsCount + expensesCount + categoriesCount + settingsCount + teamCount
-            if (totalItems == 0) return@withContext false
-            var processedItems = 0
-
-            db.withTransaction {
-                if (mode == "replace") {
-                    db.paymentDao().deleteAll()
-                    db.debtDao().deleteAll()
-                    db.partyDao().deleteAll()
-                    db.expenseDao().deleteAll()
-                    db.categoryDao().deleteAll()
-                    db.settingDao().deleteAll()
-                    db.teamMemberDao().deleteAll()
-                }
-
-                val partyIdMap = mutableMapOf<String, Int>()
-                val partyNameMap = mutableMapOf<String, Int>()
-                val debtIdMap = mutableMapOf<String, Int>()
-                val categoryIdMap = mutableMapOf<String, Int>()
-
-                val existing = db.partyDao().getAllPartiesIncludingDeletedList()
-                for (p in existing) {
-                    partyNameMap[p.name.trim().lowercase()] = p.id
-                }
-
-                // 1. Import Parties
-                if (resolved.partiesTable != null) {
-                    sqLiteDb.rawQuery("SELECT * FROM `${resolved.partiesTable}`", null).use { cur ->
-                        while (cur.moveToNext()) {
-                            val oldIdKey = cur.getIdStringByCandidates("id", "_id", "party_id", "person_id", "contact_id", "client_id", "customer_id")
-                            val name = (cur.getStringByCandidates("name", "party_name", "person_name", "full_name", "title", "contact_name", "client_name")
-                                ?: "شخص مستورد").trim()
-                            val phone = cur.getStringByCandidates("phone", "mobile", "phone_number", "tel", "mobile_number") ?: ""
-                            val createdAt = cur.getFlexibleDateMillisByCandidates("createdAt", "created_at", "date", "created_date")
-                            val preferredCurrency = cur.getStringByCandidates("preferredCurrency", "preferred_currency", "currency") ?: "USD"
-                            val shareCode = cur.getStringByCandidates("shareCode", "share_code") ?: generateShareCode()
-                            val isDeletedInt = cur.getDoubleByCandidates("isDeleted", "is_deleted", default = 0.0).toInt()
-                            val deletedAt = cur.getFlexibleNullableDateMillisByCandidates("deletedAt", "deleted_at")
-
-                            var partyId = partyNameMap[name.lowercase()]
-                            if (partyId == null) {
-                                partyId = db.partyDao().insertParty(
-                                    Party(
-                                        name = name,
-                                        phone = phone,
-                                        createdAt = createdAt,
-                                        preferredCurrency = preferredCurrency,
-                                        shareCode = shareCode,
-                                        isDeleted = isDeletedInt == 1,
-                                        deletedAt = deletedAt
-                                    )
-                                ).toInt()
-                                partyNameMap[name.lowercase()] = partyId
-                            }
-
-                            if (oldIdKey != null) {
-                                partyIdMap[oldIdKey] = partyId
-                            }
-
-                            processedItems++
-                            onProgress(processedItems, totalItems)
-                        }
-                    }
-                }
-
-                // 2. Import Categories
-                if (resolved.categoriesTable != null) {
-                    sqLiteDb.rawQuery("SELECT * FROM `${resolved.categoriesTable}`", null).use { cur ->
-                        while (cur.moveToNext()) {
-                            val oldIdKey = cur.getIdStringByCandidates("id", "_id", "category_id")
-                            val name = cur.getStringByCandidates("name", "category_name", "title") ?: "عام"
-
-                            val newId = db.categoryDao().insertCategory(Category(name = name)).toInt()
-                            if (oldIdKey != null) categoryIdMap[oldIdKey] = newId
-
-                            processedItems++
-                            onProgress(processedItems, totalItems)
-                        }
-                    }
-                }
-
-                // 3. Import Debts
-                if (resolved.debtsTable != null) {
-                    sqLiteDb.rawQuery("SELECT * FROM `${resolved.debtsTable}`", null).use { cur ->
-                        while (cur.moveToNext()) {
-                            val oldIdKey = cur.getIdStringByCandidates("id", "_id", "debt_id", "loan_id", "transaction_id")
-                            val oldPartyIdKey = cur.getIdStringByCandidates("partyId", "party_id", "person_id", "contact_id", "customer_id", "client_id")
-                            val partyNameInDebt = cur.getStringByCandidates("partyName", "party_name", "person_name", "person", "client_name", "name")?.trim()
-
-                            var targetPartyId = (if (oldPartyIdKey != null) partyIdMap[oldPartyIdKey] else null)
-                                ?: (if (!partyNameInDebt.isNullOrEmpty()) partyNameMap[partyNameInDebt.lowercase()] else null)
-
-                            if (targetPartyId == null && !partyNameInDebt.isNullOrEmpty()) {
-                                targetPartyId = db.partyDao().insertParty(Party(name = partyNameInDebt, shareCode = generateShareCode())).toInt()
-                                partyNameMap[partyNameInDebt.lowercase()] = targetPartyId
-                            }
-
-                            if (targetPartyId == null) {
-                                targetPartyId = partyNameMap.values.firstOrNull()
-                                    ?: db.partyDao().insertParty(Party(name = "عميل مستورد", shareCode = generateShareCode())).toInt().also {
-                                        partyNameMap["عميل مستورد"] = it
-                                    }
-                            }
-
-                            val rawType = cur.getStringByCandidates("type", "debt_type", "type_name", "kind") ?: "credit"
-                            val typeStr = normalizeDebtType(rawType)
-                            val amount = cur.getDoubleByCandidates("amount", "total_amount", "val", "sum", "price")
-                            val currency = cur.getStringByCandidates("currency", "curr", "unit") ?: "USD"
-                            val date = cur.getFlexibleDateMillisByCandidates("date", "created_at", "date_created", "time")
-                            val dueDate = cur.getFlexibleNullableDateMillisByCandidates("dueDate", "due_date")
-                            val note = cur.getStringByCandidates("note", "details", "description", "memo")
-                            val collateral = cur.getStringByCandidates("collateral", "guarantee", "pawn")
-                            val collateralType = cur.getStringByCandidates("collateralType", "collateral_type", "guarantee_type", "pawn_type")
-                            val collateralReturnedAt = cur.getFlexibleNullableDateMillisByCandidates("collateralReturnedAt", "collateral_returned_at")
-                            val origExRateVal = cur.getDoubleByCandidates("originalExchangeRate", "original_exchange_rate", "exchange_rate")
-                            val originalExchangeRate = if (origExRateVal > 0) origExRateVal else 1500.0
-                            val reminderDate = cur.getFlexibleNullableDateMillisByCandidates("reminderDate", "reminder_date")
-                            val recordedBy = cur.getStringByCandidates("recordedBy", "recorded_by")
-                            val isDeletedInt = cur.getDoubleByCandidates("isDeleted", "is_deleted", default = 0.0).toInt()
-                            val deletedAt = cur.getFlexibleNullableDateMillisByCandidates("deletedAt", "deleted_at")
-
-                            val newDebtId = db.debtDao().insertDebt(
-                                Debt(
-                                    partyId = targetPartyId,
-                                    type = typeStr,
-                                    amount = amount,
-                                    currency = currency,
-                                    date = date,
-                                    dueDate = dueDate,
-                                    note = note,
-                                    collateral = collateral,
-                                    collateralType = collateralType,
-                                    collateralReturnedAt = collateralReturnedAt,
-                                    originalExchangeRate = originalExchangeRate,
-                                    reminderDate = reminderDate,
-                                    recordedBy = recordedBy,
-                                    isDeleted = isDeletedInt == 1,
-                                    deletedAt = deletedAt
-                                )
-                            ).toInt()
-
-                            if (oldIdKey != null) {
-                                debtIdMap[oldIdKey] = newDebtId
-                            }
-
-                            processedItems++
-                            onProgress(processedItems, totalItems)
-                        }
-                    }
-                }
-
-                // 4. Import Payments
-                if (resolved.paymentsTable != null) {
-                    sqLiteDb.rawQuery("SELECT * FROM `${resolved.paymentsTable}`", null).use { cur ->
-                        while (cur.moveToNext()) {
-                            val oldDebtIdKey = cur.getIdStringByCandidates("debtId", "debt_id", "loan_id", "transaction_id")
-                            val mappedDebtId = (if (oldDebtIdKey != null) debtIdMap[oldDebtIdKey] else null)
-                                ?: oldDebtIdKey?.toIntOrNull()
-
-                            if (mappedDebtId != null && mappedDebtId > 0) {
-                                val amount = cur.getDoubleByCandidates("amount", "paid_amount", "val")
-                                val date = cur.getFlexibleDateMillisByCandidates("date", "created_at", "payment_date")
-                                val exRateVal = cur.getDoubleByCandidates("exchangeRate", "exchange_rate")
-                                val exchangeRate = if (exRateVal > 0) exRateVal else null
-                                val recordedBy = cur.getStringByCandidates("recordedBy", "recorded_by")
-
-                                if (amount > 0) {
-                                    db.paymentDao().insertPayment(
-                                        Payment(
-                                            debtId = mappedDebtId,
-                                            amount = amount,
-                                            date = date,
-                                            exchangeRate = exchangeRate,
-                                            recordedBy = recordedBy
-                                        )
-                                    )
-                                }
-                            }
-
-                            processedItems++
-                            onProgress(processedItems, totalItems)
-                        }
-                    }
-                }
-
-                // 5. Import Expenses
-                if (resolved.expensesTable != null) {
-                    sqLiteDb.rawQuery("SELECT * FROM `${resolved.expensesTable}`", null).use { cur ->
-                        while (cur.moveToNext()) {
-                            val oldCatIdKey = cur.getIdStringByCandidates("categoryId", "category_id")
-                            val mappedCatId = if (oldCatIdKey != null) {
-                                categoryIdMap[oldCatIdKey] ?: oldCatIdKey.toIntOrNull()
-                            } else null
-
-                            val amount = cur.getDoubleByCandidates("amount", "val", "price")
-                            val date = cur.getFlexibleDateMillisByCandidates("date", "created_at")
-                            val note = cur.getStringByCandidates("note", "details", "description")
-
-                            if (amount > 0) {
-                                db.expenseDao().insertExpense(
-                                    Expense(
-                                        amount = amount,
-                                        date = date,
-                                        categoryId = mappedCatId,
-                                        note = note
-                                    )
-                                )
-                            }
-
-                            processedItems++
-                            onProgress(processedItems, totalItems)
-                        }
-                    }
-                }
-
-                // 6. Import Settings
-                if (resolved.settingsTable != null) {
-                    sqLiteDb.rawQuery("SELECT * FROM `${resolved.settingsTable}`", null).use { cur ->
-                        while (cur.moveToNext()) {
-                            val key = cur.getStringByCandidates("key", "setting_key", "name")
-                            val value = cur.getStringByCandidates("value", "setting_value", "val")
-                            if (!key.isNullOrEmpty() && value != null) {
-                                db.settingDao().insertSetting(AppSetting(key, value))
-                            }
-                            processedItems++
-                            onProgress(processedItems, totalItems)
-                        }
-                    }
-                }
-
-                // 7. Import Team Members
-                if (resolved.teamTable != null) {
-                    sqLiteDb.rawQuery("SELECT * FROM `${resolved.teamTable}`", null).use { cur ->
-                        while (cur.moveToNext()) {
-                            val mName = cur.getStringByCandidates("name")?.trim()
-                            if (!mName.isNullOrEmpty()) {
-                                val email = cur.getStringByCandidates("email") ?: ""
-                                val role = cur.getStringByCandidates("role") ?: "member"
-                                val isActiveInt = cur.getDoubleByCandidates("isActive", "is_active", default = 0.0).toInt()
-                                val createdAt = cur.getFlexibleDateMillisByCandidates("createdAt", "created_at")
-                                db.teamMemberDao().insertMember(
-                                    TeamMember(
-                                        name = mName,
-                                        email = email,
-                                        role = role,
-                                        isActive = isActiveInt == 1,
-                                        createdAt = createdAt
-                                    )
-                                )
-                            }
-                            processedItems++
-                            onProgress(processedItems, totalItems)
-                        }
+            // First pass reads only backup.json, keeping memory low even with many photos.
+            val archive = BackupArchive.readBackupZip(zipBytes) ?: return@withContext false
+            val json = BackupFormats.decodeText(archive.jsonBytes)
+            val ok = importBackupJson(json, mode, context, onProgress)
+            if (!ok) return@withContext false
+            if (archive.attachmentCount > 0) {
+                // Second pass streams each attachment entry straight to app-private storage
+                // (after replace-mode cleared old files).
+                BackupArchive.readBackupZip(zipBytes) { name, data ->
+                    val fileName = File(name).name
+                    if (fileName.isNotEmpty() && data.isNotEmpty()) {
+                        AttachmentStore.saveBytes(context, fileName, data)
                     }
                 }
             }
             true
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Exception) {
             false
-        } finally {
-            sqLiteDb?.close()
-            tempFile.delete()
+        } catch (e: OutOfMemoryError) {
+            false
         }
-    }
-
-    private data class ResolvedTables(
-        val partiesTable: String?,
-        val debtsTable: String?,
-        val paymentsTable: String?,
-        val expensesTable: String?,
-        val categoriesTable: String?,
-        val settingsTable: String?,
-        val teamTable: String?
-    )
-
-    private fun openTempSqliteDatabase(tempFile: File): SQLiteDatabase? {
-        return try {
-            SQLiteDatabase.openDatabase(
-                tempFile.absolutePath,
-                null,
-                SQLiteDatabase.OPEN_READWRITE or SQLiteDatabase.NO_LOCALIZED_COLLATORS
-            )
-        } catch (e: Exception) {
-            try {
-                SQLiteDatabase.openDatabase(
-                    tempFile.absolutePath,
-                    null,
-                    SQLiteDatabase.OPEN_READONLY or SQLiteDatabase.NO_LOCALIZED_COLLATORS
-                )
-            } catch (e2: Exception) {
-                null
-            }
-        }
-    }
-
-    private fun readUserTableNames(sqLiteDb: SQLiteDatabase): List<String> {
-        val tableNames = mutableListOf<String>()
-        sqLiteDb.rawQuery(
-            "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE 'android_%' AND name NOT LIKE 'room_%'",
-            null
-        ).use { c ->
-            while (c.moveToNext()) {
-                tableNames.add(c.getString(0))
-            }
-        }
-        return tableNames
-    }
-
-    private fun resolveTableNames(tableNames: List<String>): ResolvedTables {
-        val partiesTable = tableNames.firstOrNull { t ->
-            val l = t.lowercase().replace("_", "")
-            l in listOf("parties", "party", "persons", "person", "contacts", "contact", "clients", "customer", "customers") ||
-                l.contains("party") || l.contains("person") || l.contains("contact") || l.contains("client") || l.contains("customer")
-        }
-        val debtsTable = tableNames.firstOrNull { t ->
-            val l = t.lowercase().replace("_", "")
-            l in listOf("debts", "debt", "loans", "loan", "transactions", "records", "items") ||
-                l.contains("debt") || l.contains("loan") || l.contains("transaction") || l.contains("record")
-        }
-        val paymentsTable = tableNames.firstOrNull { t ->
-            val l = t.lowercase().replace("_", "")
-            l in listOf("payments", "payment", "repayments", "settlements", "pays") ||
-                l.contains("pay") || l.contains("repay") || l.contains("settle")
-        }
-        val expensesTable = tableNames.firstOrNull { t ->
-            val l = t.lowercase().replace("_", "")
-            l in listOf("expenses", "expense", "costs") || l.contains("expense") || l.contains("cost")
-        }
-        val categoriesTable = tableNames.firstOrNull { t ->
-            val l = t.lowercase().replace("_", "")
-            l in listOf("categories", "category") || l.contains("category")
-        }
-        val settingsTable = tableNames.firstOrNull { t ->
-            val l = t.lowercase().replace("_", "")
-            l in listOf("settings", "setting", "appsettings", "config") || l.contains("setting") || l.contains("config")
-        }
-        val teamTable = tableNames.firstOrNull { t ->
-            val l = t.lowercase().replace("_", "")
-            l in listOf("teammembers", "team", "staff") || l.contains("teammember")
-        }
-        return ResolvedTables(partiesTable, debtsTable, paymentsTable, expensesTable, categoriesTable, settingsTable, teamTable)
-    }
-
-    private fun queryRowCount(sqLiteDb: SQLiteDatabase, table: String): Int {
-        return sqLiteDb.compileStatement("SELECT COUNT(*) FROM `$table`").simpleQueryForLong().toInt()
     }
 }
 
@@ -1357,32 +1006,6 @@ private fun normalizeDebtType(raw: String): String {
         t == "2" || t == "debit" || t == "out" || t.contains("علينا") || t.contains("عليه") || t.contains("اقترض") -> "debit"
         t == "1" || t == "credit" || t == "in" || t.contains("لنا") || t.contains("له") || t.contains("قرض") -> "credit"
         else -> "credit"
-    }
-}
-
-private fun copyUriToTempFile(context: Context, uri: Uri): File? {
-    return try {
-        val tempFile = File(context.cacheDir, "temp_import_${System.currentTimeMillis()}.db3")
-        context.contentResolver.openInputStream(uri)?.use { input ->
-            FileOutputStream(tempFile).use { output ->
-                input.copyTo(output)
-            }
-        }
-        if (tempFile.exists() && tempFile.length() > 0) tempFile else null
-    } catch (e: Exception) {
-        try {
-            val pfd = context.contentResolver.openFileDescriptor(uri, "r") ?: return null
-            val tempFile = File(context.cacheDir, "temp_import_${System.currentTimeMillis()}.db3")
-            java.io.FileInputStream(pfd.fileDescriptor).use { input ->
-                FileOutputStream(tempFile).use { output ->
-                    input.copyTo(output)
-                }
-            }
-            pfd.close()
-            if (tempFile.exists() && tempFile.length() > 0) tempFile else null
-        } catch (e2: Exception) {
-            null
-        }
     }
 }
 
@@ -1413,29 +1036,7 @@ private fun parseCsvLine(line: String, delimiter: Char = ','): List<String> {
 }
 
 private fun parseDateStringToMillis(dateStr: String?): Long {
-    if (dateStr.isNullOrBlank()) return System.currentTimeMillis()
-    val trimmed = dateStr.trim()
-    val numeric = trimmed.toLongOrNull()
-    if (numeric != null) {
-        return if (numeric in 1L..9_999_999_999L) numeric * 1000L else numeric
-    }
-    val formats = listOf(
-        "yyyy-MM-dd'T'HH:mm:ss.SSS'Z'",
-        "yyyy-MM-dd'T'HH:mm:ss'Z'",
-        "yyyy-MM-dd'T'HH:mm:ss",
-        "yyyy-MM-dd HH:mm:ss",
-        "yyyy-MM-dd",
-        "yyyy/MM/dd",
-        "dd/MM/yyyy",
-        "dd-MM-yyyy"
-    )
-    for (pattern in formats) {
-        try {
-            val parsed = SimpleDateFormat(pattern, Locale.US).parse(trimmed)
-            if (parsed != null) return parsed.time
-        } catch (_: Exception) {}
-    }
-    return System.currentTimeMillis()
+    return BackupFormats.parseDateMillis(dateStr) ?: System.currentTimeMillis()
 }
 
 private fun JSONObject.optFirstArray(vararg keys: String): JSONArray? {
@@ -1514,93 +1115,9 @@ private fun JSONObject.optFlexibleNullableDateMillis(vararg keys: String): Long?
     return null
 }
 
-private fun Cursor.findColumnIndex(vararg candidates: String): Int {
-    val cols = columnNames
-    for (cand in candidates) {
-        val candClean = cand.replace("_", "").lowercase()
-        for (i in cols.indices) {
-            val c = cols[i]
-            if (c.equals(cand, ignoreCase = true) || c.replace("_", "").lowercase() == candClean) {
-                return i
-            }
-        }
-    }
-    return -1
-}
-
-private fun Cursor.getStringByCandidates(vararg candidates: String): String? {
-    val idx = findColumnIndex(*candidates)
-    if (idx >= 0 && !isNull(idx)) {
-        val valStr = getString(idx)
-        if (!valStr.isNullOrEmpty()) return valStr
-    }
-    return null
-}
-
-private fun Cursor.getIdStringByCandidates(vararg candidates: String): String? {
-    val idx = findColumnIndex(*candidates)
-    if (idx >= 0 && !isNull(idx)) {
-        val valStr = when (getType(idx)) {
-            Cursor.FIELD_TYPE_INTEGER -> getLong(idx).toString()
-            Cursor.FIELD_TYPE_STRING -> getString(idx)
-            else -> getString(idx)
-        }?.trim()
-        if (!valStr.isNullOrEmpty() && valStr != "0") return valStr
-    }
-    return null
-}
-
-private fun Cursor.getFlexibleDateMillisByCandidates(vararg candidates: String, default: Long = System.currentTimeMillis()): Long {
-    val idx = findColumnIndex(*candidates)
-    if (idx >= 0 && !isNull(idx)) {
-        return when (getType(idx)) {
-            Cursor.FIELD_TYPE_INTEGER -> {
-                val v = getLong(idx)
-                if (v <= 0) default else if (v < 10_000_000_000L) v * 1000L else v
-            }
-            Cursor.FIELD_TYPE_FLOAT -> {
-                val v = getDouble(idx).toLong()
-                if (v <= 0) default else if (v < 10_000_000_000L) v * 1000L else v
-            }
-            Cursor.FIELD_TYPE_STRING -> parseDateStringToMillis(getString(idx))
-            else -> default
-        }
-    }
-    return default
-}
-
-private fun Cursor.getFlexibleNullableDateMillisByCandidates(vararg candidates: String): Long? {
-    val idx = findColumnIndex(*candidates)
-    if (idx >= 0 && !isNull(idx)) {
-        return when (getType(idx)) {
-            Cursor.FIELD_TYPE_INTEGER -> {
-                val v = getLong(idx)
-                if (v <= 0) null else if (v < 10_000_000_000L) v * 1000L else v
-            }
-            Cursor.FIELD_TYPE_FLOAT -> {
-                val v = getDouble(idx).toLong()
-                if (v <= 0) null else if (v < 10_000_000_000L) v * 1000L else v
-            }
-            Cursor.FIELD_TYPE_STRING -> {
-                val s = getString(idx)
-                if (s.isNullOrBlank() || s == "null") null else parseDateStringToMillis(s)
-            }
-            else -> null
-        }
-    }
-    return null
-}
-
-private fun Cursor.getDoubleByCandidates(vararg candidates: String, default: Double = 0.0): Double {
-    val idx = findColumnIndex(*candidates)
-    if (idx >= 0 && !isNull(idx)) {
-        return try {
-            getDouble(idx)
-        } catch (e: Exception) {
-            getString(idx)?.toDoubleOrNull() ?: default
-        }
-    }
-    return default
+internal fun normalizePartyType(raw: String?): String {
+    val t = raw?.trim()?.lowercase(Locale.ROOT) ?: ""
+    return if (t == "supplier" || t == "vendor" || t == "مورد" || t.contains("مورد")) "supplier" else "customer"
 }
 
 data class BackupPreview(
@@ -1610,5 +1127,6 @@ data class BackupPreview(
     val paymentsCount: Int,
     val expensesCount: Int,
     val categoriesCount: Int,
-    val settingsCount: Int
+    val settingsCount: Int,
+    val attachmentsCount: Int = 0
 )

@@ -45,11 +45,13 @@ import com.example.data.Debt
 import com.example.data.Party
 import com.example.data.Payment
 import com.example.ui.components.AddPartyDialog
+import com.example.ui.components.AttachmentThumbnail
 import com.example.ui.components.formatAmount
 import com.example.ui.components.formatArabicDate
 import com.example.ui.components.formatFullArabicTimestamp
 import com.example.ui.theme.*
 import com.example.utils.PaymentError
+import com.example.utils.WhatsAppLauncher
 import com.example.utils.validatePaymentInput
 import java.net.URLEncoder
 import java.util.concurrent.TimeUnit
@@ -67,12 +69,15 @@ fun PartyDetailsScreen(
     onEditDebt: (Debt) -> Unit,
     onOpenCustomerPreview: () -> Unit,
     onExportPartyPdf: () -> Unit,
+    onPrintPartyPdf: () -> Unit = {},
     onUpdateParty: (Party) -> Unit,
     onDeleteParty: (Party) -> Unit,
     onDeleteDebt: (Debt) -> Unit,
-    onRecordPayment: (debtId: Int, amount: Double, exchangeRate: Double?, debt: Debt) -> Unit,
+    onRecordPayment: (debtId: Int, amount: Double, exchangeRate: Double?, debt: Debt, attachmentPath: String?) -> Unit,
     onDeletePayment: (Payment) -> Unit,
-    onReturnCollateral: (Debt) -> Unit
+    onReturnCollateral: (Debt) -> Unit,
+    storeName: String = "ديوني",
+    whatsappTemplate: String = ""
 ) {
     val context = LocalContext.current
     BackHandler { onBack() }
@@ -220,7 +225,10 @@ fun PartyDetailsScreen(
                                 )
                             }
 
-                            Column(modifier = Modifier.weight(1f)) {
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                verticalArrangement = Arrangement.spacedBy(DiwaniSpacing.xs)
+                            ) {
                                 Text(
                                     text = "الديون - ${party.name}",
                                     fontWeight = FontWeight.Bold,
@@ -229,37 +237,98 @@ fun PartyDetailsScreen(
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
                                 )
-                                Text(
-                                    text = if (party.phone.isNotBlank()) "${party.phone} • ${party.preferredCurrency}" else "العملة: ${party.preferredCurrency}",
-                                    fontSize = 12.sp,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(DiwaniSpacing.xs)
+                                ) {
+                                    val isSupplier = party.partyType == "supplier"
+                                    val typeColor = if (isSupplier) DiwaniRed else DiwaniTeal
+                                    Surface(
+                                        color = typeColor.copy(alpha = 0.12f),
+                                        shape = MaterialTheme.shapes.small,
+                                        modifier = Modifier.testTag("party_type_badge_details")
+                                    ) {
+                                        Text(
+                                            text = if (isSupplier) "مورد" else "عميل",
+                                            fontSize = 10.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = typeColor,
+                                            maxLines = 1,
+                                            softWrap = false,
+                                            modifier = Modifier.padding(horizontal = DiwaniSpacing.xs, vertical = 1.dp)
+                                        )
+                                    }
+                                    Text(
+                                        text = if (party.phone.isNotBlank()) "${party.phone} • ${party.preferredCurrency}" else "العملة: ${party.preferredCurrency}",
+                                        fontSize = 12.sp,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .testTag("party_header_meta")
+                                    )
+                                }
                             }
+                        }
 
-                            IconButton(
-                                onClick = onExportPartyPdf,
-                                modifier = Modifier
-                                    .size(DiwaniSizes.touchTarget)
-                                    .testTag("export_party_pdf_btn")
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.PictureAsPdf,
-                                    contentDescription = "تصدير PDF",
-                                    tint = DiwaniRed
-                                )
-                            }
-
-                            IconButton(
+                        // Secondary actions live on their own row so long names/phones never squeeze the header.
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(DiwaniSpacing.sm)
+                        ) {
+                            OutlinedButton(
                                 onClick = { showEditPartyDialog = true },
                                 modifier = Modifier
-                                    .size(DiwaniSizes.touchTarget)
-                                    .testTag("edit_party_btn")
+                                    .weight(1f)
+                                    .heightIn(min = DiwaniSizes.touchTarget)
+                                    .testTag("edit_party_btn"),
+                                shape = MaterialTheme.shapes.small,
+                                contentPadding = PaddingValues(horizontal = 6.dp, vertical = 6.dp)
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.Edit,
                                     contentDescription = "تعديل بيانات الشخص",
-                                    tint = MaterialTheme.colorScheme.primary
+                                    modifier = Modifier.size(16.dp)
                                 )
+                                Spacer(Modifier.width(4.dp))
+                                Text("تعديل", fontSize = 12.sp, maxLines = 1, softWrap = false)
+                            }
+                            OutlinedButton(
+                                onClick = onExportPartyPdf,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .heightIn(min = DiwaniSizes.touchTarget)
+                                    .testTag("export_party_pdf_btn"),
+                                shape = MaterialTheme.shapes.small,
+                                contentPadding = PaddingValues(horizontal = 6.dp, vertical = 6.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.PictureAsPdf,
+                                    contentDescription = "تصدير PDF",
+                                    tint = DiwaniRed,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Spacer(Modifier.width(4.dp))
+                                Text("PDF", fontSize = 12.sp, maxLines = 1, softWrap = false)
+                            }
+                            OutlinedButton(
+                                onClick = onPrintPartyPdf,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .heightIn(min = DiwaniSizes.touchTarget)
+                                    .testTag("print_party_pdf_btn"),
+                                shape = MaterialTheme.shapes.small,
+                                contentPadding = PaddingValues(horizontal = 6.dp, vertical = 6.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Print,
+                                    contentDescription = "طباعة PDF",
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Spacer(Modifier.width(4.dp))
+                                Text("طباعة", fontSize = 12.sp, maxLines = 1, softWrap = false)
                             }
                         }
 
@@ -436,7 +505,11 @@ fun PartyDetailsScreen(
                     ) {
                         Icon(Icons.Default.Add, contentDescription = null)
                         Spacer(Modifier.width(DiwaniSpacing.sm))
-                        Text("إضافة دين جديد لـ ${party.name}")
+                        Text(
+                            text = "إضافة دين جديد لـ ${party.name}",
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
                     }
 
                     Row(
@@ -449,11 +522,12 @@ fun PartyDetailsScreen(
                                 .weight(1f)
                                 .heightIn(min = DiwaniSizes.touchTarget)
                                 .testTag("share_statement_btn"),
-                            shape = MaterialTheme.shapes.small
+                            shape = MaterialTheme.shapes.small,
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp)
                         ) {
-                            Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(Modifier.width(DiwaniSpacing.sm))
-                            Text("مشاركة كشف")
+                            Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(4.dp))
+                            Text("مشاركة كشف", fontSize = 12.sp, maxLines = 1, softWrap = false)
                         }
 
                         OutlinedButton(
@@ -463,11 +537,12 @@ fun PartyDetailsScreen(
                                 .weight(1f)
                                 .heightIn(min = DiwaniSizes.touchTarget)
                                 .testTag("delete_party_btn"),
-                            shape = MaterialTheme.shapes.small
+                            shape = MaterialTheme.shapes.small,
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp)
                         ) {
-                            Icon(Icons.Default.DeleteOutline, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(Modifier.width(DiwaniSpacing.sm))
-                            Text("نقل للسلة")
+                            Icon(Icons.Default.DeleteOutline, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(4.dp))
+                            Text("نقل للسلة", fontSize = 12.sp, maxLines = 1, softWrap = false)
                         }
                     }
                 }
@@ -525,7 +600,10 @@ fun PartyDetailsScreen(
                                     text = "الرمز المرجعي: ${party.shareCode}",
                                     fontSize = 13.sp,
                                     fontWeight = FontWeight.SemiBold,
-                                    color = MaterialTheme.colorScheme.onSurface
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f)
                                 )
                                 IconButton(
                                     onClick = {
@@ -552,26 +630,53 @@ fun PartyDetailsScreen(
                                 onClick = onOpenCustomerPreview,
                                 modifier = Modifier
                                     .weight(1f)
-                                    .height(52.dp)
+                                    .heightIn(min = 52.dp)
                                     .testTag("open_customer_preview_btn"),
-                                shape = MaterialTheme.shapes.small
+                                shape = MaterialTheme.shapes.small,
+                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp)
                             ) {
-                                Icon(Icons.Default.Visibility, contentDescription = null, modifier = Modifier.size(18.dp))
-                                Spacer(Modifier.width(DiwaniSpacing.sm))
-                                Text("عرض البطاقة", fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Icon(Icons.Default.Visibility, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Spacer(Modifier.width(4.dp))
+                                Text("عرض البطاقة", fontSize = 12.sp, maxLines = 1, softWrap = false)
                             }
 
                             FilledTonalButton(
                                 onClick = onExportPartyPdf,
                                 modifier = Modifier
                                     .weight(1f)
-                                    .height(52.dp),
-                                shape = MaterialTheme.shapes.small
+                                    .heightIn(min = 52.dp),
+                                shape = MaterialTheme.shapes.small,
+                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp)
                             ) {
-                                Icon(Icons.Default.PictureAsPdf, contentDescription = null, modifier = Modifier.size(18.dp))
-                                Spacer(Modifier.width(DiwaniSpacing.sm))
-                                Text("تصدير PDF", fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Icon(Icons.Default.PictureAsPdf, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Spacer(Modifier.width(4.dp))
+                                Text("تصدير PDF", fontSize = 12.sp, maxLines = 1, softWrap = false)
                             }
+                        }
+
+                        // WhatsApp reminder for outstanding credit balance (1.098)
+                        val canRemind = ledgerStats.netUsd > 0.0 || ledgerStats.netIqd > 0.0
+                        Button(
+                            onClick = {
+                                WhatsAppLauncher.sendReminder(
+                                    context = context,
+                                    party = party,
+                                    partyDebts = partyDebts,
+                                    allPayments = allPayments,
+                                    storeName = storeName,
+                                    template = whatsappTemplate
+                                )
+                            },
+                            enabled = canRemind,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = DiwaniSizes.touchTarget)
+                                .testTag("party_whatsapp_reminder_btn"),
+                            shape = MaterialTheme.shapes.small
+                        ) {
+                            Icon(Icons.Default.Chat, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(DiwaniSpacing.sm))
+                            Text(if (canRemind) "إرسال تذكير واتساب" else "لا يوجد رصيد مستحق")
                         }
                     }
                 }
@@ -858,6 +963,13 @@ fun PartyDetailsScreen(
                                 }
                             }
 
+                            if (!debt.attachmentPath.isNullOrBlank()) {
+                                AttachmentThumbnail(
+                                    path = debt.attachmentPath,
+                                    modifier = Modifier.testTag("debt_attachment_${debt.id}")
+                                )
+                            }
+
                             if (debt.currency == "IQD" && kotlin.math.abs(gainLoss) >= 0.01) {
                                 val gainColor = if (gainLoss >= 0) DiwaniTeal else DiwaniRed
                                 val gainLabel = if (gainLoss >= 0) "ربح فرق صرف" else "خسارة فرق صرف"
@@ -940,6 +1052,12 @@ fun PartyDetailsScreen(
                                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                                             )
                                         }
+                                        if (!p.attachmentPath.isNullOrBlank()) {
+                                            AttachmentThumbnail(
+                                                path = p.attachmentPath,
+                                                modifier = Modifier.testTag("payment_attachment_${p.id}")
+                                            )
+                                        }
                                         IconButton(
                                             onClick = { paymentToDelete = p },
                                             modifier = Modifier
@@ -968,8 +1086,15 @@ fun PartyDetailsScreen(
         AddPartyDialog(
             initialParty = party,
             onDismiss = { showEditPartyDialog = false },
-            onConfirm = { name, phone, currency ->
-                onUpdateParty(party.copy(name = name, phone = phone, preferredCurrency = currency))
+            onConfirm = { name, phone, currency, partyType ->
+                onUpdateParty(
+                    party.copy(
+                        name = name,
+                        phone = phone,
+                        preferredCurrency = currency,
+                        partyType = partyType
+                    )
+                )
                 showEditPartyDialog = false
             }
         )
@@ -1048,8 +1173,8 @@ fun PartyDetailsScreen(
             remaining = remaining,
             defaultExchangeRate = defaultExchangeRate,
             onDismiss = { debtForPayment = null },
-            onConfirm = { amount, rate ->
-                onRecordPayment(debt.id, amount, rate, debt)
+            onConfirm = { amount, rate, attachmentPath ->
+                onRecordPayment(debt.id, amount, rate, debt, attachmentPath)
                 debtForPayment = null
             }
         )
@@ -1072,7 +1197,7 @@ private fun PaymentDialog(
     remaining: Double,
     defaultExchangeRate: Double,
     onDismiss: () -> Unit,
-    onConfirm: (amount: Double, exchangeRate: Double?) -> Unit
+    onConfirm: (amount: Double, exchangeRate: Double?, attachmentPath: String?) -> Unit
 ) {
     val focusManager = LocalFocusManager.current
     val amountFocusRequester = remember { FocusRequester() }
@@ -1084,6 +1209,8 @@ private fun PaymentDialog(
         mutableStateOf(if (defaultExchangeRate > 0.0) defaultExchangeRate.toLong().toString() else "")
     }
     var saving by remember { mutableStateOf(false) }
+    var attachmentPath by remember(debt.id) { mutableStateOf<String?>(null) }
+    var showCalculator by remember { mutableStateOf(false) }
 
     // Empty at open; validation lives in a pure, testable helper.
     val validation = validatePaymentInput(amountText, remaining)
@@ -1150,6 +1277,14 @@ private fun PaymentDialog(
                     keyboardActions = KeyboardActions(
                         onNext = { focusManager.moveFocus(FocusDirection.Next) }
                     ),
+                    trailingIcon = {
+                        IconButton(
+                            onClick = { showCalculator = true },
+                            modifier = Modifier.testTag("payment_calc_btn")
+                        ) {
+                            Icon(Icons.Default.Calculate, contentDescription = "الحاسبة")
+                        }
+                    },
                     singleLine = true,
                     modifier = Modifier
                         .fillMaxWidth()
@@ -1157,6 +1292,12 @@ private fun PaymentDialog(
                         .testTag("payment_amount_input"),
                     shape = MaterialTheme.shapes.small,
                     colors = fieldColors
+                )
+
+                com.example.ui.components.AttachmentPickerField(
+                    attachmentPath = attachmentPath,
+                    prefix = "payment_${debt.id}",
+                    onPicked = { attachmentPath = it }
                 )
 
                 if (debt.currency == "IQD") {
@@ -1189,7 +1330,7 @@ private fun PaymentDialog(
                         validatePaymentInput(exchangeRateText, Double.MAX_VALUE).amount
                             ?: defaultExchangeRate.takeIf { it > 0.0 }
                     } else null
-                    onConfirm(amount, rate)
+                    onConfirm(amount, rate, attachmentPath)
                 },
                 enabled = validation.amount != null && !saving,
                 modifier = Modifier
@@ -1205,6 +1346,12 @@ private fun PaymentDialog(
             }
         }
     )
+    if (showCalculator) {
+        com.example.ui.components.CalculatorDialog(
+            onDismiss = { showCalculator = false },
+            onUseResult = { value -> amountText = value }
+        )
+    }
 }
 
 @Composable

@@ -35,7 +35,9 @@ import com.example.ui.theme.MyApplicationTheme
 import com.example.utils.ApkDownloader
 import com.example.utils.ChangelogEntry
 import com.example.utils.ChangelogRepository
+import com.example.utils.PdfActions
 import com.example.utils.UpdateInfo
+import com.example.utils.WhatsAppHelper
 import com.example.utils.isNewer
 import com.example.utils.prefs
 import kotlinx.coroutines.launch
@@ -75,6 +77,8 @@ fun MainScreen(viewModel: MainViewModel) {
     val pinEnabled = settingsMap["pin_enabled"] == "true"
     val storedPin = settingsMap["pin_code"] ?: "1234"
     val noFridayReminders = settingsMap["no_friday_reminders"] == "true"
+    val whatsappStoreName = settingsMap["store_name"]?.takeIf { it.isNotBlank() } ?: WhatsAppHelper.DEFAULT_STORE_NAME
+    val whatsappTemplate = settingsMap["whatsapp_template"]?.takeIf { it.isNotBlank() } ?: WhatsAppHelper.DEFAULT_TEMPLATE
     val defaultGoldPrice = settingsMap["default_gold_price"]?.toDoubleOrNull()?.takeIf { it > 0 } ?: 85.0
     val defaultExchangeRate = settingsMap["default_exchange_rate"]?.toDoubleOrNull()?.takeIf { it > 0 } ?: 1500.0
 
@@ -82,6 +86,8 @@ fun MainScreen(viewModel: MainViewModel) {
     val activeRecorderName = activeTeamMember?.name?.takeIf { it.isNotBlank() } ?: "المالك"
 
     var showAddPartyDialog by remember { mutableStateOf(false) }
+    var showImportContactsDialog by remember { mutableStateOf(false) }
+    var showOnboarding by remember { mutableStateOf(!context.prefs().getBoolean("onboarding_seen", false)) }
     var showAddDebtDialog by remember { mutableStateOf(false) }
     var editingDebt by remember { mutableStateOf<Debt?>(null) }
     var preselectedDebtPartyId by remember { mutableStateOf<Int?>(null) }
@@ -113,7 +119,19 @@ fun MainScreen(viewModel: MainViewModel) {
         if (isLocked) {
             PinLockScreen(
                 correctPin = storedPin,
-                onUnlocked = { viewModel.unlockApp() }
+                onUnlocked = { viewModel.unlockApp() },
+                biometricEnabled = settingsMap["biometric_enabled"] == "true" &&
+                    com.example.utils.BiometricLock.isActive(context)
+            )
+            return@MyApplicationTheme
+        }
+
+        if (showOnboarding) {
+            OnboardingScreen(
+                onFinish = {
+                    context.prefs().edit().putBoolean("onboarding_seen", true).apply()
+                    showOnboarding = false
+                }
             )
             return@MyApplicationTheme
         }
@@ -269,6 +287,16 @@ fun MainScreen(viewModel: MainViewModel) {
                             icon = { Icon(Icons.Default.AccountBalanceWallet, contentDescription = null) },
                             label = { Text("المصاريف") },
                             modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding)
+                        )
+
+                        NavigationDrawerItem(
+                            selected = currentScreen == Screen.REMINDERS,
+                            onClick = { navigateFromDrawer(Screen.REMINDERS) },
+                            icon = { Icon(Icons.Default.Chat, contentDescription = null) },
+                            label = { Text("تذكيرات واتساب") },
+                            modifier = Modifier
+                                .padding(NavigationDrawerItemDefaults.ItemPadding)
+                                .testTag("drawer_reminders_item")
                         )
 
                         NavigationDrawerItem(
@@ -438,6 +466,7 @@ fun MainScreen(viewModel: MainViewModel) {
                                             text = when (currentScreen) {
                                                 Screen.DASHBOARD -> "ديوني"
                                                 Screen.EXPENSES -> "المصاريف"
+                                                Screen.REMINDERS -> "تذكيرات واتساب"
                                                 Screen.PARTY_DETAILS -> activeParty?.name ?: "تفاصيل الحساب"
                                                 Screen.CUSTOMER_PREVIEW -> "عرض ديوني"
                                                 Screen.TRASH -> "سلة المحذوفات"
@@ -677,6 +706,17 @@ fun MainScreen(viewModel: MainViewModel) {
                                     )
                                 }
 
+                                Screen.REMINDERS -> {
+                                    RemindersScreen(
+                                        parties = parties,
+                                        debts = debts,
+                                        payments = payments,
+                                        storeName = whatsappStoreName,
+                                        template = whatsappTemplate,
+                                        onBack = { viewModel.goBack() }
+                                    )
+                                }
+
                                 Screen.EXPENSES -> {
                                     ExpensesScreen(
                                         expenses = expenses,
@@ -723,7 +763,12 @@ fun MainScreen(viewModel: MainViewModel) {
                                             },
                                             onExportPartyPdf = {
                                                 viewModel.exportPartyStatementPdf(context, party) { file ->
-                                                    sharePdfFile(context, file, "مشاركة كشف حساب ${party.name}")
+                                                    PdfActions.sharePdf(context, file, "مشاركة كشف حساب ${party.name}")
+                                                }
+                                            },
+                                            onPrintPartyPdf = {
+                                                viewModel.exportPartyStatementPdf(context, party) { file ->
+                                                    PdfActions.printPdf(context, file, "كشف حساب ${party.name}")
                                                 }
                                             },
                                             onUpdateParty = { viewModel.updateParty(it) },
@@ -754,11 +799,13 @@ fun MainScreen(viewModel: MainViewModel) {
                                                     }
                                                 }
                                             },
-                                            onRecordPayment = { debtId, amount, rate, debt ->
-                                                viewModel.recordPayment(debtId, amount, rate, debt, party.name)
+                                            onRecordPayment = { debtId, amount, rate, debt, attachmentPath ->
+                                                viewModel.recordPayment(debtId, amount, rate, debt, party.name, attachmentPath)
                                             },
                                             onDeletePayment = { viewModel.deletePayment(it) },
-                                            onReturnCollateral = { viewModel.returnCollateral(it) }
+                                            onReturnCollateral = { viewModel.returnCollateral(it) },
+                                            storeName = whatsappStoreName,
+                                            whatsappTemplate = whatsappTemplate
                                         )
                                     }
                                 }
@@ -773,9 +820,16 @@ fun MainScreen(viewModel: MainViewModel) {
                                             party = party,
                                             partyDebts = partyDebts,
                                             allPayments = payments,
+                                            storeName = whatsappStoreName,
+                                            whatsappTemplate = whatsappTemplate,
                                             onExportPdf = {
                                                 viewModel.exportPartyStatementPdf(context, party) { file ->
-                                                    sharePdfFile(context, file, "مشاركة كشف ${party.name} PDF")
+                                                    PdfActions.sharePdf(context, file, "مشاركة كشف ${party.name} PDF")
+                                                }
+                                            },
+                                            onPrintPdf = {
+                                                viewModel.exportPartyStatementPdf(context, party) { file ->
+                                                    PdfActions.printPdf(context, file, "كشف حساب ${party.name}")
                                                 }
                                             },
                                             onBack = { viewModel.goBack() }
@@ -825,13 +879,17 @@ fun MainScreen(viewModel: MainViewModel) {
                                 Screen.BACKUP_RESTORE -> {
                                     BackupRestoreScreen(
                                         importProgress = importProgress,
-                                        onExportCsvFile = { cb -> viewModel.getBackupCsvFile(context, cb) },
-                                        onExportDb3File = { cb -> viewModel.getBackupDb3File(context, cb) },
-                                        onExportJsonFile = { cb -> viewModel.getBackupJsonFile(context, cb) },
+                                        onSaveCsv = { cb -> viewModel.saveBackupCsvToDevice(context, cb) },
+                                        onSaveJson = { cb -> viewModel.saveBackupJsonToDevice(context, cb) },
+                                        onSaveZip = { cb -> viewModel.saveBackupZipToDevice(context, cb) },
                                         onPreviewJsonOrCsv = { text, cb -> viewModel.previewBackup(text, cb) },
-                                        onPreviewDb3 = { uri, cb -> viewModel.previewDb3(context, uri, cb) },
-                                        onExecuteJsonOrCsvImport = { text, mode, cb -> viewModel.executeImport(text, mode, cb) },
-                                        onExecuteDb3Import = { uri, mode, cb -> viewModel.executeImportDb3(context, uri, mode, cb) },
+                                        onPreviewZip = { bytes, cb -> viewModel.previewBackupZip(bytes, cb) },
+                                        onExecuteJsonOrCsvImport = { text, mode, cb ->
+                                            viewModel.executeImport(text, mode, context, cb)
+                                        },
+                                        onExecuteZipImport = { bytes, mode, cb ->
+                                            viewModel.executeImportZip(context, bytes, mode, cb)
+                                        },
                                         onBack = { viewModel.goBack() }
                                     )
                                 }
@@ -841,7 +899,8 @@ fun MainScreen(viewModel: MainViewModel) {
                                         settingsMap = settingsMap,
                                         onSaveSetting = { k, v -> viewModel.saveSetting(k, v) },
                                         onLockAppNow = { viewModel.lockApp() },
-                                        onBack = { viewModel.goBack() }
+                                        onBack = { viewModel.goBack() },
+                                        onReplayOnboarding = { showOnboarding = true }
                                     )
                                 }
                             }
@@ -853,10 +912,23 @@ fun MainScreen(viewModel: MainViewModel) {
 
         if (showAddPartyDialog) {
             AddPartyDialog(
-                onDismiss = { showAddPartyDialog = false },
-                onConfirm = { name, phone, currency ->
-                    viewModel.addParty(name, phone, currency)
+                onImportContacts = {
                     showAddPartyDialog = false
+                    showImportContactsDialog = true
+                },
+                onDismiss = { showAddPartyDialog = false },
+                onConfirm = { name, phone, currency, partyType ->
+                    viewModel.addParty(name, phone, currency, partyType)
+                    showAddPartyDialog = false
+                }
+            )
+        }
+
+        if (showImportContactsDialog) {
+            ImportContactsDialog(
+                onDismiss = { showImportContactsDialog = false },
+                onImport = { contacts, onDone ->
+                    viewModel.importContacts(contacts, onDone)
                 }
             )
         }
@@ -875,9 +947,12 @@ fun MainScreen(viewModel: MainViewModel) {
                     preselectedDebtPartyId = null
                     pendingVoiceResult = null
                 },
-                onAddDebt = { partyId, type, amount, currency, note, collateral, collateralType, rate, remDate, customDate, partyName ->
+                onAddDebt = { partyId, type, amount, currency, note, collateral, collateralType, rate, remDate, customDate, partyName, attachmentPath ->
                     val currentEditing = editingDebt
                     if (currentEditing != null) {
+                        if (currentEditing.attachmentPath != attachmentPath) {
+                            viewModel.removeAttachment(currentEditing.attachmentPath)
+                        }
                         viewModel.updateDebt(
                             debt = currentEditing.copy(
                                 partyId = partyId,
@@ -889,7 +964,8 @@ fun MainScreen(viewModel: MainViewModel) {
                                 collateralType = collateralType,
                                 originalExchangeRate = rate,
                                 reminderDate = remDate,
-                                date = customDate ?: currentEditing.date
+                                date = customDate ?: currentEditing.date,
+                                attachmentPath = attachmentPath
                             ),
                             partyName = partyName
                         )
@@ -905,7 +981,8 @@ fun MainScreen(viewModel: MainViewModel) {
                             originalExchangeRate = rate,
                             reminderDate = remDate,
                             customDate = customDate,
-                            partyName = partyName
+                            partyName = partyName,
+                            attachmentPath = attachmentPath
                         )
                     }
                     showAddDebtDialog = false
@@ -929,7 +1006,7 @@ fun MainScreen(viewModel: MainViewModel) {
                     viewModel.clearScannedInvoice()
                 },
                 onScanImage = { uri -> viewModel.scanInvoice(context, uri) {} },
-                onSaveToExistingParty = { partyId, partyName, amount, currency, note, dateMillis ->
+                onSaveToExistingParty = { partyId, partyName, amount, currency, note, dateMillis, attachmentName ->
                     viewModel.addDebt(
                         partyId = partyId,
                         type = "credit",
@@ -941,12 +1018,13 @@ fun MainScreen(viewModel: MainViewModel) {
                         originalExchangeRate = if (currency == "IQD") defaultExchangeRate else null,
                         reminderDate = null,
                         customDate = dateMillis,
-                        partyName = partyName
+                        partyName = partyName,
+                        attachmentPath = attachmentName
                     )
                     showScanInvoiceDialog = false
                     viewModel.clearScannedInvoice()
                 },
-                onSaveAsNewParty = { name, amount, currency, note, dateMillis ->
+                onSaveAsNewParty = { name, amount, currency, note, dateMillis, attachmentName ->
                     viewModel.addPartyWithInitialDebt(
                         name = name,
                         phone = "",
@@ -957,7 +1035,8 @@ fun MainScreen(viewModel: MainViewModel) {
                         collateral = null,
                         collateralType = null,
                         originalExchangeRate = if (currency == "IQD") defaultExchangeRate else null,
-                        customDate = dateMillis
+                        customDate = dateMillis,
+                        attachmentPath = attachmentName
                     )
                     showScanInvoiceDialog = false
                     viewModel.clearScannedInvoice()
@@ -1051,23 +1130,5 @@ private fun WhatsNewDialog(entry: ChangelogEntry, onDismiss: () -> Unit) {
 }
 
 private fun sharePdfFile(context: Context, file: File?, chooserTitle: String) {
-    if (file == null || !file.exists()) {
-        Toast.makeText(context, "تعذر إنشاء ملف PDF", Toast.LENGTH_SHORT).show()
-        return
-    }
-    try {
-        val uri = FileProvider.getUriForFile(
-            context,
-            "${context.packageName}.fileprovider",
-            file
-        )
-        val intent = Intent(Intent.ACTION_SEND).apply {
-            type = "application/pdf"
-            putExtra(Intent.EXTRA_STREAM, uri)
-            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        }
-        context.startActivity(Intent.createChooser(intent, chooserTitle))
-    } catch (e: Exception) {
-        Toast.makeText(context, "تعذر مشاركة ملف PDF: ${e.message}", Toast.LENGTH_LONG).show()
-    }
+    PdfActions.sharePdf(context, file, chooserTitle)
 }

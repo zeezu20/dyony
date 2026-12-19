@@ -13,7 +13,7 @@ android {
   buildToolsVersion = "36.1.0"
 
   // Change versionName only; versionCode is derived: 1.093 → 1093.
-  val appVersion = "1.097"
+  val appVersion = "1.098"
 
   defaultConfig {
     applicationId = "com.aistudio.diwani.kdqyzw"
@@ -87,6 +87,7 @@ dependencies {
   implementation(platform(libs.androidx.compose.bom))
   // implementation(libs.accompanist.permissions)
   implementation(libs.androidx.activity.compose)
+  implementation("androidx.biometric:biometric:1.1.0")
   // implementation(libs.androidx.camera.camera2)
   // implementation(libs.androidx.camera.core)
   // implementation(libs.androidx.camera.lifecycle)

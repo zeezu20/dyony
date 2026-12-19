@@ -58,14 +58,16 @@ fun ScanInvoiceDialog(
         amount: Double,
         currency: String,
         note: String,
-        dateMillis: Long?
+        dateMillis: Long?,
+        attachmentName: String?
     ) -> Unit,
     onSaveAsNewParty: (
         name: String,
         amount: Double,
         currency: String,
         note: String,
-        dateMillis: Long?
+        dateMillis: Long?,
+        attachmentName: String?
     ) -> Unit
 ) {
     val context = LocalContext.current
@@ -99,11 +101,17 @@ fun ScanInvoiceDialog(
         }
     }
 
+    var scannedImageName by remember { mutableStateOf<String?>(null) }
     val photoPickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickVisualMedia()
     ) { uri ->
         if (uri != null) {
             onScanImage(uri)
+            scannedImageName = com.example.utils.AttachmentStore.saveFromUri(
+                context,
+                uri,
+                "invoice_scan"
+            )
         }
     }
 
@@ -348,7 +356,8 @@ fun ScanInvoiceDialog(
                                     computedRemainingDebt,
                                     currency,
                                     fullNote,
-                                    parsedDate
+                                    parsedDate,
+                                    scannedImageName
                                 )
                             } else {
                                 onSaveAsNewParty(
@@ -356,7 +365,8 @@ fun ScanInvoiceDialog(
                                     computedRemainingDebt,
                                     currency,
                                     fullNote,
-                                    parsedDate
+                                    parsedDate,
+                                    scannedImageName
                                 )
                             }
                         },

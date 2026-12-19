@@ -24,11 +24,13 @@ import androidx.compose.ui.unit.sp
 import com.example.ui.components.formatAmount
 import com.example.ui.components.formatIqd
 import com.example.ui.components.formatUsd
+import com.example.ui.theme.DiwaniDelay
 import com.example.ui.theme.DiwaniGold
 import com.example.ui.theme.DiwaniRed
 import com.example.ui.theme.DiwaniSizes
 import com.example.ui.theme.DiwaniSpacing
 import com.example.ui.theme.DiwaniTeal
+import com.example.utils.AgingBucketSummary
 
 internal fun LazyListScope.dashboardStatsItems(
     partiesCount: Int,
@@ -43,6 +45,8 @@ internal fun LazyListScope.dashboardStatsItems(
     givenIqd: Double,
     paidIqd: Double,
     topDebtors: List<PartySummary>,
+    agingReport: List<AgingBucketSummary>,
+    onShowOverdueOnly: () -> Unit,
     onOpenTrash: () -> Unit,
     onPartyClick: (Int) -> Unit
 ) {
@@ -88,6 +92,108 @@ internal fun LazyListScope.dashboardStatsItems(
                         value = trashCount.toString(),
                         valueColor = DiwaniRed
                     )
+                }
+            }
+        }
+    }
+
+    item(key = "stats_aging_card") {
+        Card(
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag("aging_card"),
+            shape = MaterialTheme.shapes.medium,
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+            border = BorderStroke(DiwaniSizes.borderWidth, MaterialTheme.colorScheme.outlineVariant)
+        ) {
+            Column(
+                modifier = Modifier.padding(DiwaniSpacing.lg),
+                verticalArrangement = Arrangement.spacedBy(DiwaniSpacing.sm)
+            ) {
+                SectionStripHeader(title = "تقرير التقادم (أعمار الديون)", color = DiwaniGold)
+                Text(
+                    text = "الديون المستحقة «لنا» موزعة حسب عمر الدين منذ تاريخ تسجيله — كل شريحة بلون تحذيرها.",
+                    fontSize = 12.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                agingReport.forEach { row ->
+                    val bucketColor = when (row.bucket.key) {
+                        "0_30" -> DiwaniTeal
+                        "31_60" -> DiwaniGold
+                        "61_90" -> DiwaniDelay
+                        else -> DiwaniRed
+                    }
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = DiwaniSpacing.xs)
+                            .testTag("aging_bucket_${row.bucket.key}"),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(DiwaniSpacing.sm),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(10.dp)
+                                    .clip(CircleShape)
+                                    .background(bucketColor)
+                            )
+                            Column {
+                                Text(
+                                    text = "${row.bucket.label} يوماً",
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                                Text(
+                                    text = "${row.count} دين نشط",
+                                    fontSize = 11.sp,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                        Column(horizontalAlignment = Alignment.End) {
+                            if (row.totalUsd > 0) {
+                                Text(
+                                    text = formatUsd(row.totalUsd),
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = bucketColor
+                                )
+                            }
+                            if (row.totalIqd > 0) {
+                                Text(
+                                    text = formatIqd(row.totalIqd),
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = bucketColor
+                                )
+                            }
+                            if (row.totalUsd == 0.0 && row.totalIqd == 0.0) {
+                                Text(
+                                    text = "—",
+                                    fontSize = 13.sp,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                    }
+                }
+                OutlinedButton(
+                    onClick = onShowOverdueOnly,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = DiwaniSizes.touchTarget)
+                        .testTag("aging_show_overdue_btn"),
+                    shape = MaterialTheme.shapes.small
+                ) {
+                    Icon(Icons.Default.FilterAlt, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(DiwaniSpacing.sm))
+                    Text("عرض المتأخرين فقط")
                 }
             }
         }

@@ -153,7 +153,7 @@ object PdfExportHelper {
 
             doc.finishPage(page)
             context.cacheDir.mkdirs()
-            val fileName = "diwani_all_debts_${SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())}.pdf"
+            val fileName = "تقرير-الديون-${SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())}.pdf"
             val outFile = File(context.cacheDir, fileName)
             FileOutputStream(outFile).use { fos -> doc.writeTo(fos) }
             outFile
@@ -182,14 +182,12 @@ object PdfExportHelper {
 
             for (d in partyDebts) {
                 val paid = paymentsByDebt[d.id].orEmpty().sumOf { it.amount }
-                if (d.type == "credit") {
-                    if (d.currency == "IQD") {
-                        totalGivenIqd += d.amount
-                        totalPaidIqd += paid
-                    } else {
-                        totalGivenUsd += d.amount
-                        totalPaidUsd += paid
-                    }
+                if (d.currency == "IQD") {
+                    totalGivenIqd += d.amount
+                    totalPaidIqd += paid
+                } else {
+                    totalGivenUsd += d.amount
+                    totalPaidUsd += paid
                 }
             }
 
@@ -205,7 +203,7 @@ object PdfExportHelper {
             if (totalGivenUsd > 0 || totalPaidUsd > 0) {
                 y = drawRtlLine(
                     canvas = canvas,
-                    text = "بالدولار ($): إجمالي الديون ${formatUsd(totalGivenUsd)}  |  المسدد ${formatUsd(totalPaidUsd)}  |  المتبقي ${(totalGivenUsd - totalPaidUsd).coerceAtLeast(0.0).let { formatUsd(it) }}",
+                    text = "بالدولار ($): مجموع الديون ${formatUsd(totalGivenUsd)}  |  مجموع المدفوعات ${formatUsd(totalPaidUsd)}  |  المتبقي ${(totalGivenUsd - totalPaidUsd).coerceAtLeast(0.0).let { formatUsd(it) }}",
                     y = y,
                     color = Color.parseColor("#0F9D58"),
                     size = 11f,
@@ -215,7 +213,7 @@ object PdfExportHelper {
             if (totalGivenIqd > 0 || totalPaidIqd > 0) {
                 y = drawRtlLine(
                     canvas = canvas,
-                    text = "بالدينار (د.ع): إجمالي الديون ${formatIqd(totalGivenIqd)}  |  المسدد ${formatIqd(totalPaidIqd)}  |  المتبقي ${(totalGivenIqd - totalPaidIqd).coerceAtLeast(0.0).let { formatIqd(it) }}",
+                    text = "بالدينار (د.ع): مجموع الديون ${formatIqd(totalGivenIqd)}  |  مجموع المدفوعات ${formatIqd(totalPaidIqd)}  |  المتبقي ${(totalGivenIqd - totalPaidIqd).coerceAtLeast(0.0).let { formatIqd(it) }}",
                     y = y,
                     color = Color.parseColor("#1565C0"),
                     size = 11f,
@@ -257,10 +255,68 @@ object PdfExportHelper {
                 y = drawDivider(canvas, y + 2f)
             }
 
+            // Payments history at the bottom (date + amount + related debt)
+            val debtById = partyDebts.associateBy { it.id }
+            val flatPayments = partyDebts
+                .flatMap { d -> paymentsByDebt[d.id].orEmpty() }
+                .sortedByDescending { it.date }
+            if (flatPayments.isNotEmpty()) {
+                if (y > PAGE_HEIGHT - 90f) {
+                    doc.finishPage(page)
+                    pageNumber++
+                    page = doc.startPage(PdfDocument.PageInfo.Builder(PAGE_WIDTH, PAGE_HEIGHT, pageNumber).create())
+                    canvas = page.canvas
+                    y = MARGIN
+                }
+                y = drawDivider(canvas, y + 4f)
+                y = drawRtlLine(
+                    canvas = canvas,
+                    text = "سجل الدفعات وتواريخها (${flatPayments.size})",
+                    y = y,
+                    color = Color.parseColor("#0F172A"),
+                    size = 12f,
+                    bold = true
+                )
+                for (p in flatPayments) {
+                    if (y > PAGE_HEIGHT - 60f) {
+                        doc.finishPage(page)
+                        pageNumber++
+                        page = doc.startPage(PdfDocument.PageInfo.Builder(PAGE_WIDTH, PAGE_HEIGHT, pageNumber).create())
+                        canvas = page.canvas
+                        y = MARGIN
+                    }
+                    val linkedDebt = debtById[p.debtId]
+                    val currency = linkedDebt?.currency ?: "USD"
+                    val debtInfo = if (linkedDebt != null) {
+                        "  •  دين بتاريخ ${formatArabicDate(linkedDebt.date)} (${formatAmount(linkedDebt.amount, linkedDebt.currency)})"
+                    } else ""
+                    val by = if (!p.recordedBy.isNullOrBlank()) "  •  سجّله: ${p.recordedBy}" else ""
+                    y = drawRtlLine(
+                        canvas = canvas,
+                        text = "  •  ${formatArabicDate(p.date)}  —  دفعة: ${formatAmount(p.amount, currency)}$debtInfo$by",
+                        y = y,
+                        color = Color.parseColor("#334155"),
+                        size = 10f,
+                        bold = false
+                    )
+                }
+            } else {
+                y = drawDivider(canvas, y + 4f)
+                y = drawRtlLine(
+                    canvas = canvas,
+                    text = "سجل الدفعات: لا توجد دفعات مسجلة",
+                    y = y,
+                    color = Color.parseColor("#64748B"),
+                    size = 10f,
+                    bold = false
+                )
+            }
+
             doc.finishPage(page)
             context.cacheDir.mkdirs()
-            val safeName = party.name.replace(Regex("[^\\p{L}\\p{N}_-]"), "_").take(24).ifEmpty { "customer" }
-            val fileName = "kashf_${safeName}_${SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())}.pdf"
+            val safeName = party.name.replace(Regex("[\\\\/:*?\"<>|\\s]+"), "_").trim('_').take(30).ifEmpty { "زبون" }
+            val dateLabel = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+            val fileName = "كشف-حساب-${safeName}-${dateLabel}.pdf"
             val outFile = File(context.cacheDir, fileName)
             FileOutputStream(outFile).use { fos -> doc.writeTo(fos) }
             outFile

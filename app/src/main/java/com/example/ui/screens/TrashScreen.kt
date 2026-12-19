@@ -188,7 +188,8 @@ fun TrashScreen(
             LazyColumn(
                 modifier = Modifier
                     .widthIn(max = DiwaniSizes.contentMaxWidth)
-                    .fillMaxSize(),
+                    .fillMaxSize()
+                    .testTag("trash_list"),
                 contentPadding = PaddingValues(DiwaniSpacing.lg),
                 verticalArrangement = Arrangement.spacedBy(DiwaniSpacing.md)
             ) {
@@ -581,21 +582,29 @@ fun TrashScreen(
     partyToPermanentDelete?.let { target ->
         AlertDialog(
             onDismissRequest = { partyToPermanentDelete = null },
-            title = { Text("حذف نهائي للشخص", fontWeight = FontWeight.Bold) },
-            text = { Text("سيتم حذف (${target.name}) وجميع ديونه ودفعاته نهائياً دون إمكانية الاستعادة.") },
+            title = { Text("تأكيد حذف الشخص", fontWeight = FontWeight.Bold) },
+            text = {
+                Text("هل أنت متأكد أنك تريد حذف (${target.name}) نهائياً؟\nسيتم حذف الشخص وجميع ديونه ودفعاته ولا يمكن التراجع عن هذا الإجراء.")
+            },
             confirmButton = {
                 Button(
                     onClick = {
                         onPermanentDeleteParty(target)
                         partyToPermanentDelete = null
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = DiwaniRed)
+                    colors = ButtonDefaults.buttonColors(containerColor = DiwaniRed),
+                    modifier = Modifier.testTag("confirm_perm_delete_party_btn")
                 ) {
-                    Text("حذف نهائي", color = Color.White)
+                    Text("حذف", color = Color.White)
                 }
             },
             dismissButton = {
-                TextButton(onClick = { partyToPermanentDelete = null }) { Text("إلغاء") }
+                TextButton(
+                    onClick = { partyToPermanentDelete = null },
+                    modifier = Modifier.testTag("keep_party_btn")
+                ) {
+                    Text("إبقاء الشخص")
+                }
             }
         )
     }
@@ -611,7 +620,8 @@ fun TrashScreen(
                         onEmptyTrash()
                         confirmEmptyTrash = false
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = DiwaniRed)
+                    colors = ButtonDefaults.buttonColors(containerColor = DiwaniRed),
+                    modifier = Modifier.testTag("confirm_empty_trash_btn")
                 ) {
                     Text("حذف الكل نهائياً", color = Color.White)
                 }

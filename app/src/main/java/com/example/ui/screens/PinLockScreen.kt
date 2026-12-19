@@ -12,19 +12,52 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.fragment.app.FragmentActivity
 import com.example.ui.theme.*
+import com.example.utils.BiometricLock
 
 @Composable
-fun PinLockScreen(correctPin: String, onUnlocked: () -> Unit) {
+fun PinLockScreen(
+    correctPin: String,
+    onUnlocked: () -> Unit,
+    biometricEnabled: Boolean = false
+) {
     val effectivePin = remember(correctPin) {
         correctPin.filter { it.isDigit() }.take(4).ifEmpty { "1234" }
     }
     var pinText by remember { mutableStateOf("") }
     var errorMessage by remember { mutableStateOf("") }
+    var biometricError by remember { mutableStateOf("") }
+    var biometricAttempt by remember { mutableIntStateOf(0) }
+
+    val context = LocalContext.current
+    val activity = remember(context) {
+        var c = context
+        while (c is android.content.ContextWrapper && c !is FragmentActivity) c = c.baseContext
+        c as? FragmentActivity
+    }
+
+    // 1.098: try fingerprint/face first, PIN keypad remains the fallback.
+    LaunchedEffect(biometricEnabled, biometricAttempt) {
+        if (biometricEnabled && activity != null) {
+            BiometricLock.authenticate(
+                activity = activity,
+                onSuccess = {
+                    biometricError = ""
+                    onUnlocked()
+                },
+                onFailure = { msg -> biometricError = msg },
+                onInvalidated = {
+                    biometricError = "تغيرت البصمات المسجلة — أعد تفعيل القفل من الإعدادات"
+                }
+            )
+        }
+    }
 
     Column(
         modifier = Modifier
@@ -60,11 +93,34 @@ fun PinLockScreen(correctPin: String, onUnlocked: () -> Unit) {
             modifier = Modifier.padding(bottom = DiwaniSpacing.sm)
         )
         Text(
-            text = "الرجاء إدخال رمز PIN (${effectivePin.length} أرقام) للمتابعة",
+            text = if (biometricEnabled) "تحقق بالبصمة أو أدخل رمز PIN (${effectivePin.length} أرقام)"
+            else "الرجاء إدخال رمز PIN (${effectivePin.length} أرقام) للمتابعة",
             fontSize = 14.sp,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(bottom = DiwaniSpacing.xxxl)
+            modifier = Modifier.padding(bottom = DiwaniSpacing.lg)
         )
+
+        if (biometricEnabled && activity != null) {
+            TextButton(
+                onClick = { biometricAttempt++ },
+                modifier = Modifier
+                    .heightIn(min = DiwaniSizes.touchTarget)
+                    .testTag("pin_biometric_retry_btn")
+            ) {
+                Text("فتح بالبصمة / الوجه")
+            }
+            if (biometricError.isNotEmpty()) {
+                Text(
+                    text = biometricError,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontSize = 12.sp,
+                    modifier = Modifier
+                        .padding(bottom = DiwaniSpacing.sm)
+                        .testTag("pin_biometric_error")
+                )
+            }
+        }
+        Spacer(Modifier.height(DiwaniSpacing.md))
 
         Row(
             modifier = Modifier.padding(bottom = DiwaniSpacing.xxxl),

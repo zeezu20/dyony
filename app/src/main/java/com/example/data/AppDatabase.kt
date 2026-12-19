@@ -17,7 +17,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         AppSetting::class,
         TeamMember::class
     ],
-    version = 2,
+    version = 3,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -59,6 +59,15 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        /** 1.098: party type (customer/supplier) + receipt image attachments. */
+        val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE parties ADD COLUMN partyType TEXT NOT NULL DEFAULT 'customer'")
+                db.execSQL("ALTER TABLE debts ADD COLUMN attachmentPath TEXT")
+                db.execSQL("ALTER TABLE payments ADD COLUMN attachmentPath TEXT")
+            }
+        }
+
         @Volatile
         private var INSTANCE: AppDatabase? = null
 
@@ -69,7 +78,7 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     DATABASE_NAME
                 )
-                    .addMigrations(MIGRATION_1_2)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
                     .fallbackToDestructiveMigration(dropAllTables = false)
                     .build()
                 INSTANCE = instance

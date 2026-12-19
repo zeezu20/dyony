@@ -1,6 +1,7 @@
 package com.example
 
 import android.app.Application
+import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import android.net.Uri
 import androidx.compose.ui.test.*
@@ -38,6 +39,8 @@ class DebtRepositoryAndViewModelTest {
     @Before
     fun setup() {
         app = ApplicationProvider.getApplicationContext()
+        app.getSharedPreferences("diwani_prefs", Context.MODE_PRIVATE)
+            .edit().putBoolean("onboarding_seen", true).apply()
         db = Room.inMemoryDatabaseBuilder(app, AppDatabase::class.java)
             .allowMainThreadQueries()
             .build()
@@ -155,32 +158,33 @@ class DebtRepositoryAndViewModelTest {
     }
 
     @Test
-    fun `db3 import supports ISO text dates without coercing year string to milliseconds`(): Unit = runBlocking {
-        val tempDbFile = File(app.cacheDir, "test_external.db3")
-        if (tempDbFile.exists()) tempDbFile.delete()
-
-        val sqlDb = SQLiteDatabase.openOrCreateDatabase(tempDbFile, null)
-        sqlDb.execSQL("CREATE TABLE parties (id TEXT PRIMARY KEY, name TEXT, phone TEXT)")
-        sqlDb.execSQL("CREATE TABLE debts (id TEXT PRIMARY KEY, partyId TEXT, type TEXT, amount REAL, currency TEXT, date TEXT)")
-        sqlDb.execSQL("INSERT INTO parties (id, name, phone) VALUES ('p1', 'كريم حسن', '07700001111')")
-        sqlDb.execSQL("INSERT INTO debts (id, partyId, type, amount, currency, date) VALUES ('d1', 'p1', 'credit', 120.0, 'USD', '2026-07-29')")
-        sqlDb.close()
-
-        val uri = Uri.fromFile(tempDbFile)
-        val preview = repo.parseDb3Preview(app, uri)
-        assertNotNull(preview)
-        assertEquals(1, preview!!.partiesCount)
-        assertEquals(1, preview.debtsCount)
-
-        val ok = repo.importBackupDb3(app, uri, "replace") { _, _ -> }
+    fun `csv import supports ISO text dates and arabic number formats`(): Unit = runBlocking {
+        val csv = "اسم الشخص,رقم الهاتف,نوع الدين,المبلغ,العملة,تاريخ الدين,المدفوع,المتبقي,البيان / الملاحظات,الرهن / الضمان,نوع الطرف\r\n" +
+            "كريم حسن,٠٧٧٠٠٠٠١١١١,مستحق لنا (قرض),\"١٢٠٫٥٠\",USD,2026-07-29,0,120.5,ملاحظة,,مورد\r\n" +
+            "سالم علي,07701112233,مستحق علينا (دين),\"1,250.75\",IQD,2026-07-30,250.75,1000,,,عميل\r\n"
+        val ok = repo.importBackupCsv(csv, "replace") { _, _ -> }
         assertTrue(ok)
 
-        val party = repo.parties.first().single()
-        val debt = repo.debts.first().single()
-        assertEquals("كريم حسن", party.name)
-        assertEquals(party.id, debt.partyId)
-        assertTrue("Expected date > 2025 timestamp, got ${debt.date}", debt.date > 1_700_000_000_000L)
-        tempDbFile.delete()
+        val parties = repo.parties.first()
+        val debts = repo.debts.first()
+        assertEquals(2, parties.size)
+        assertEquals(2, debts.size)
+
+        val supplier = parties.first { it.name == "كريم حسن" }
+        assertEquals("supplier", supplier.partyType)
+        assertEquals("+9647700001111", supplier.phone)
+        val supplierDebt = debts.first { it.partyId == supplier.id }
+        assertEquals(120.5, supplierDebt.amount, 0.001)
+        assertEquals(120.5, (supplierDebt.amount - repo.payments.first().filter { it.debtId == supplierDebt.id }.sumOf { it.amount }), 0.001)
+        assertTrue("Expected date > 2025 timestamp, got ${supplierDebt.date}", supplierDebt.date > 1_700_000_000_000L)
+
+        val customer = parties.first { it.name == "سالم علي" }
+        assertEquals("customer", customer.partyType)
+        val customerDebt = debts.first { it.partyId == customer.id }
+        assertEquals("debit", customerDebt.type)
+        assertEquals(1250.75, customerDebt.amount, 0.001)
+        val paid = repo.payments.first().filter { it.debtId == customerDebt.id }.sumOf { it.amount }
+        assertEquals(250.75, paid, 0.001)
     }
 
     @Test

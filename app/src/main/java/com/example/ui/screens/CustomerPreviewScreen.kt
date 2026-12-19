@@ -36,6 +36,7 @@ import com.example.data.Payment
 import com.example.ui.components.formatAmount
 import com.example.ui.components.formatArabicDate
 import com.example.ui.components.formatFullArabicTimestamp
+import com.example.utils.WhatsAppLauncher
 import com.example.ui.theme.DiwaniRed
 import com.example.ui.theme.DiwaniSizes
 import com.example.ui.theme.DiwaniSpacing
@@ -48,7 +49,10 @@ fun CustomerPreviewScreen(
     partyDebts: List<Debt>,
     allPayments: List<Payment>,
     onExportPdf: () -> Unit,
-    onBack: () -> Unit
+    onPrintPdf: () -> Unit = {},
+    onBack: () -> Unit,
+    storeName: String = "ديوني",
+    whatsappTemplate: String = ""
 ) {
     val context = LocalContext.current
     BackHandler { onBack() }
@@ -187,6 +191,19 @@ fun CustomerPreviewScreen(
                                     text = "عرض ديوني • الرمز: ${party.shareCode}",
                                     fontSize = 13.sp,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+
+                            IconButton(
+                                onClick = onPrintPdf,
+                                modifier = Modifier
+                                    .size(DiwaniSizes.touchTarget)
+                                    .testTag("customer_print_pdf_btn")
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Print,
+                                    contentDescription = "طباعة PDF",
+                                    tint = MaterialTheme.colorScheme.primary
                                 )
                             }
                         }
@@ -381,6 +398,29 @@ fun CustomerPreviewScreen(
                                 Spacer(Modifier.width(DiwaniSpacing.sm))
                                 Text("ملف PDF", fontWeight = FontWeight.Bold)
                             }
+                        }
+
+                        // Dedicated WhatsApp reminder for the outstanding balance (1.098)
+                        FilledTonalButton(
+                            onClick = {
+                                WhatsAppLauncher.sendReminder(
+                                    context = context,
+                                    party = party,
+                                    partyDebts = partyDebts,
+                                    allPayments = allPayments,
+                                    storeName = storeName,
+                                    template = whatsappTemplate
+                                )
+                            },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = DiwaniSizes.touchTarget)
+                                .testTag("customer_whatsapp_reminder_btn"),
+                            shape = MaterialTheme.shapes.small
+                        ) {
+                            Icon(Icons.Default.Chat, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(DiwaniSpacing.sm))
+                            Text("إرسال تذكير واتساب بالرصيد", fontWeight = FontWeight.Bold)
                         }
 
                         OutlinedButton(

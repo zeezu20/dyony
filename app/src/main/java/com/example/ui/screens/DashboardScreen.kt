@@ -35,6 +35,7 @@ import com.example.data.Payment
 import com.example.ui.MainViewModel
 import com.example.ui.components.formatIqd
 import com.example.ui.components.formatUsd
+import com.example.utils.AgingCalculator
 import com.example.ui.theme.DiwaniDelay
 import com.example.ui.theme.DiwaniRed
 import com.example.ui.theme.DiwaniSizes
@@ -98,6 +99,7 @@ fun DashboardScreen(
     val now = remember { System.currentTimeMillis() }
     val ninetyDaysMs = TimeUnit.DAYS.toMillis(90)
     val paymentsByDebt = remember(payments) { payments.groupBy { it.debtId } }
+    val agingReport = remember(debts, payments) { AgingCalculator.buildReport(debts, payments, now) }
 
     val metrics = remember(parties, debts, paymentsByDebt) {
         var totalGivenUsd = 0.0
@@ -461,6 +463,11 @@ fun DashboardScreen(
                     givenIqd = metrics.givenIqd,
                     paidIqd = metrics.paidIqd,
                     topDebtors = topDebtors,
+                    agingReport = agingReport,
+                    onShowOverdueOnly = {
+                        activeTab = DashboardTab.DEBTS
+                        activeFilter = DashboardFilter.OVERDUE
+                    },
                     onOpenTrash = onOpenTrash,
                     onPartyClick = onPartyClick
                 )

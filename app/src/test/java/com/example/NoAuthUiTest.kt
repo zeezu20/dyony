@@ -1,6 +1,7 @@
 package com.example
 
 import android.app.Application
+import android.content.Context
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -33,6 +34,8 @@ class NoAuthUiTest {
     @Before
     fun setup() {
         app = ApplicationProvider.getApplicationContext()
+        app.getSharedPreferences("diwani_prefs", Context.MODE_PRIVATE)
+            .edit().putBoolean("onboarding_seen", true).apply()
         runBlocking(Dispatchers.IO) { AppDatabase.getDatabase(app).clearAllTables() }
     }
 

@@ -1,5 +1,6 @@
 package com.example.data
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 
@@ -8,6 +9,7 @@ data class Party(
     @PrimaryKey(autoGenerate = true) val id: Int = 0,
     val name: String,
     val phone: String = "",
+    val partyType: String = "customer", // "customer" (عميل / لنا) or "supplier" (مورد / علينا)
     val createdAt: Long = System.currentTimeMillis(),
     val preferredCurrency: String = "USD",
     val shareCode: String = "",
@@ -32,6 +34,7 @@ data class Debt(
     // Exchange rate tracking fields
     val originalExchangeRate: Double? = null,
     val reminderDate: Long? = null,
+    val attachmentPath: String? = null, // file name inside filesDir/attachments
     // Team & Recycle bin fields
     val recordedBy: String? = null,
     val isDeleted: Boolean = false,
@@ -45,7 +48,8 @@ data class Payment(
     val amount: Double,
     val date: Long = System.currentTimeMillis(),
     val exchangeRate: Double? = null,
-    val recordedBy: String? = null
+    val recordedBy: String? = null,
+    val attachmentPath: String? = null // file name inside filesDir/attachments
 )
 
 @Entity(tableName = "expenses")

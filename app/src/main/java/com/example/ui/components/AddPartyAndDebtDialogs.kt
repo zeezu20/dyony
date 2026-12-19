@@ -7,6 +7,7 @@ import android.os.Build
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -19,6 +20,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -30,18 +32,24 @@ import com.example.data.Debt
 import com.example.data.Party
 import com.example.ui.MainViewModel
 import com.example.ui.theme.*
+import com.example.utils.PhoneUtils
 import java.util.Calendar
 
 @Composable
 fun AddPartyDialog(
     initialParty: Party? = null,
+    onImportContacts: (() -> Unit)? = null,
     onDismiss: () -> Unit,
-    onConfirm: (name: String, phone: String, currency: String) -> Unit
+    onConfirm: (name: String, phone: String, currency: String, partyType: String) -> Unit
 ) {
     var name by remember(initialParty) { mutableStateOf(initialParty?.name ?: "") }
     var phone by remember(initialParty) { mutableStateOf(initialParty?.phone ?: "") }
     var currency by remember(initialParty) { mutableStateOf(initialParty?.preferredCurrency ?: "USD") }
+    var partyType by remember(initialParty) {
+        mutableStateOf(if (initialParty?.partyType == "supplier") "supplier" else "customer")
+    }
     var nameError by remember { mutableStateOf(false) }
+    var phoneError by remember { mutableStateOf<String?>(null) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -80,8 +88,18 @@ fun AddPartyDialog(
 
                 OutlinedTextField(
                     value = phone,
-                    onValueChange = { phone = it },
+                    onValueChange = {
+                        phone = it
+                        phoneError = null
+                    },
                     label = { Text("رقم الهاتف (للتذكير عبر واتساب)") },
+                    placeholder = { Text("مثال: 07701234567 أو +9647701234567") },
+                    isError = phoneError != null,
+                    supportingText = {
+                        Text(
+                            phoneError ?: "يُحوَّل تلقائياً للصيغة الدولية E.164 (+964...) عند الحفظ"
+                        )
+                    },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
                     modifier = Modifier
@@ -89,6 +107,72 @@ fun AddPartyDialog(
                         .testTag("party_phone_input"),
                     shape = MaterialTheme.shapes.small
                 )
+
+                if (onImportContacts != null) {
+                    OutlinedButton(
+                        onClick = onImportContacts,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = DiwaniSizes.touchTarget)
+                            .testTag("import_contacts_btn"),
+                        shape = MaterialTheme.shapes.small
+                    ) {
+                        Icon(
+                            imageVector = androidx.compose.material.icons.Icons.Default.Contacts,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(Modifier.width(DiwaniSpacing.sm))
+                        Text("استيراد من جهات الاتصال")
+                    }
+                }
+
+                Text(
+                    text = "نوع الطرف",
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(DiwaniSpacing.sm)
+                ) {
+                    FilterChip(
+                        selected = partyType == "customer",
+                        onClick = { partyType = "customer" },
+                        label = { Text("عميل (لنا)") },
+                        leadingIcon = {
+                            Box(
+                                modifier = Modifier
+                                    .size(8.dp)
+                                    .clip(RoundedCornerShape(50))
+                                    .background(DiwaniTeal)
+                            )
+                        },
+                        modifier = Modifier
+                            .weight(1f)
+                            .heightIn(min = DiwaniSizes.touchTarget)
+                            .testTag("party_type_customer_btn")
+                    )
+                    FilterChip(
+                        selected = partyType == "supplier",
+                        onClick = { partyType = "supplier" },
+                        label = { Text("مورد (علينا)") },
+                        leadingIcon = {
+                            Box(
+                                modifier = Modifier
+                                    .size(8.dp)
+                                    .clip(RoundedCornerShape(50))
+                                    .background(DiwaniRed)
+                            )
+                        },
+                        modifier = Modifier
+                            .weight(1f)
+                            .heightIn(min = DiwaniSizes.touchTarget)
+                            .testTag("party_type_supplier_btn")
+                    )
+                }
 
                 Text(
                     text = "العملة الافتراضية",
@@ -126,10 +210,11 @@ fun AddPartyDialog(
             Button(
                 onClick = {
                     val trimmed = name.trim()
-                    if (trimmed.isEmpty()) {
-                        nameError = true
-                    } else {
-                        onConfirm(trimmed, phone.trim(), currency)
+                    val validationError = PhoneUtils.phoneValidationError(phone)
+                    nameError = trimmed.isEmpty()
+                    phoneError = validationError
+                    if (!nameError && validationError == null) {
+                        onConfirm(trimmed, phone.trim(), currency, partyType)
                     }
                 },
                 modifier = Modifier
@@ -170,7 +255,8 @@ fun AddDebtDialog(
         exchangeRate: Double?,
         reminderDate: Long?,
         customDate: Long?,
-        partyName: String
+        partyName: String,
+        attachmentPath: String?
     ) -> Unit
 ) {
     val context = LocalContext.current
@@ -217,6 +303,8 @@ fun AddDebtDialog(
     var collateralType by remember(initialDebt) { mutableStateOf(initialDebt?.collateralType ?: "other") }
     var debtDateMillis by remember(initialDebt) { mutableStateOf(initialDebt?.date ?: System.currentTimeMillis()) }
     var reminderDateMillis by remember(initialDebt) { mutableStateOf<Long?>(initialDebt?.reminderDate) }
+    var attachmentPath by remember(initialDebt) { mutableStateOf(initialDebt?.attachmentPath) }
+    var showCalculator by remember { mutableStateOf(false) }
 
     var showAmountError by remember { mutableStateOf(false) }
     var showPartyError by remember { mutableStateOf(false) }
@@ -415,6 +503,14 @@ fun AddDebtDialog(
                         { Text("أدخل مبلغاً صحيحاً أكبر من صفر") }
                     } else null,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    trailingIcon = {
+                        IconButton(
+                            onClick = { showCalculator = true },
+                            modifier = Modifier.testTag("debt_calc_btn")
+                        ) {
+                            Icon(Icons.Default.Calculate, contentDescription = "الحاسبة")
+                        }
+                    },
                     singleLine = true,
                     modifier = Modifier
                         .fillMaxWidth()
@@ -528,6 +624,12 @@ fun AddDebtDialog(
                     )
                 }
 
+                AttachmentPickerField(
+                    attachmentPath = attachmentPath,
+                    prefix = if (isEditing) "debt_${initialDebt?.id ?: 0}" else "debt",
+                    onPicked = { attachmentPath = it }
+                )
+
                 OutlinedTextField(
                     value = noteText,
                     onValueChange = { noteText = it },
@@ -603,7 +705,8 @@ fun AddDebtDialog(
                         parsedRate,
                         reminderDateMillis,
                         debtDateMillis,
-                        party.name
+                        party.name,
+                        attachmentPath
                     )
                 },
                 modifier = Modifier
@@ -622,4 +725,13 @@ fun AddDebtDialog(
             }
         }
     )
+    if (showCalculator) {
+        CalculatorDialog(
+            onDismiss = { showCalculator = false },
+            onUseResult = { value ->
+                amountText = value
+                showAmountError = false
+            }
+        )
+    }
 }
