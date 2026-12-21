@@ -6,7 +6,7 @@ import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.data.*
-import com.example.utils.BackupStorage
+import com.example.utils.AppLanguage
 import com.example.utils.InvoiceData
 import com.example.utils.InvoiceOcrEngine
 import com.example.utils.InvoiceScannerHelper
@@ -17,8 +17,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
-import java.text.SimpleDateFormat
-import java.util.Date
 import java.util.Calendar
 import java.util.Locale
 
@@ -31,8 +29,8 @@ enum class Screen {
     TRASH,
     TEAM,
     ZAKAT,
-    BACKUP_RESTORE,
-    SETTINGS
+    SETTINGS,
+    BACKUP
 }
 
 /**
@@ -58,9 +56,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     private val _settingsMap = MutableStateFlow<Map<String, String>>(emptyMap())
     val settingsMap: StateFlow<Map<String, String>> = _settingsMap.asStateFlow()
-
-    private val _importProgress = MutableStateFlow<Pair<Int, Int>?>(null)
-    val importProgress: StateFlow<Pair<Int, Int>?> = _importProgress.asStateFlow()
 
     private val _isLocked = MutableStateFlow(false)
     val isLocked: StateFlow<Boolean> = _isLocked.asStateFlow()
@@ -305,7 +300,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         if (debt.amount <= 0) return
         viewModelScope.launch {
             repository.updateDebt(debt)
-            val rem = debt.reminderDate
+            // Always drop the old alarm first so changing or clearing the date
+            // never leaves a stale reminder behind.
+            NotificationHelper.cancelDebtReminder(getApplication(), debt.id)
+            val rem = debt.reminderDate?.let { adjustReminderForFriday(it) }
             if (rem != null && rem > System.currentTimeMillis()) {
                 NotificationHelper.scheduleDebtReminder(
                     context = getApplication(),
@@ -314,7 +312,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     amount = debt.amount,
                     currency = debt.currency,
                     note = debt.note ?: "مستحق اليوم",
-                    triggerTimeMs = adjustReminderForFriday(rem)
+                    triggerTimeMs = rem
                 )
             }
         }
@@ -530,7 +528,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             val partiesList = repository.parties.first()
             val debtsList = repository.debts.first()
             val paymentsList = repository.payments.first()
-            onReady(PdfExportHelper.exportAllDebtsPdf(context, partiesList, debtsList, paymentsList))
+            val isArabic = _settingsMap.value[AppLanguage.KEY_LANGUAGE] != AppLanguage.EN
+            onReady(PdfExportHelper.exportAllDebtsPdf(context, partiesList, debtsList, paymentsList, isArabic))
         }
     }
 
@@ -538,7 +537,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             val partyDebts = repository.getDebtsForParty(party.id).first()
             val paymentsList = repository.payments.first()
-            onReady(PdfExportHelper.exportPartyStatementPdf(context, party, partyDebts, paymentsList))
+            val isArabic = _settingsMap.value[AppLanguage.KEY_LANGUAGE] != AppLanguage.EN
+            onReady(PdfExportHelper.exportPartyStatementPdf(context, party, partyDebts, paymentsList, isArabic))
         }
     }
 
@@ -641,134 +641,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             totalUsdDifference += (usdAtOriginal - usdAtPayment)
         }
         return totalUsdDifference
-    }
-
-    // 1.098: backups are saved locally on the device (Downloads/ديوني) — CSV, JSON and full ZIP with attachments.
-    private fun backupStamp(): String =
-        SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())
-
-    fun saveBackupCsvToDevice(context: Context, onResult: (BackupStorage.SavedBackup?) -> Unit) {
-        viewModelScope.launch {
-            val saved = withContext(Dispatchers.IO) {
-                val csv = repository.exportBackupCsv()
-                BackupStorage.saveToDevice(
-                    context,
-                    "diwani_backup_${backupStamp()}.csv",
-                    "text/csv",
-                    csv.toByteArray(Charsets.UTF_8)
-                )
-            }
-            onResult(saved)
-        }
-    }
-
-    fun saveBackupJsonToDevice(context: Context, onResult: (BackupStorage.SavedBackup?) -> Unit) {
-        viewModelScope.launch {
-            val saved = withContext(Dispatchers.IO) {
-                val json = repository.exportBackupJson()
-                BackupStorage.saveToDevice(
-                    context,
-                    "diwani_backup_${backupStamp()}.json",
-                    "application/json",
-                    json.toByteArray(Charsets.UTF_8)
-                )
-            }
-            onResult(saved)
-        }
-    }
-
-    fun saveBackupZipToDevice(context: Context, onResult: (BackupStorage.SavedBackup?) -> Unit) {
-        viewModelScope.launch {
-            val saved = withContext(Dispatchers.IO) {
-                val zip = repository.exportBackupZipBytes(context) ?: return@withContext null
-                BackupStorage.saveToDevice(
-                    context,
-                    "diwani_backup_${backupStamp()}.zip",
-                    "application/zip",
-                    zip
-                )
-            }
-            onResult(saved)
-        }
-    }
-
-    fun previewBackup(jsonStr: String, onPreviewReady: (BackupPreview?) -> Unit) {
-        viewModelScope.launch {
-            val preview = try {
-                withContext(Dispatchers.IO) { repository.parseBackupJsonPreview(jsonStr) }
-            } catch (e: kotlinx.coroutines.CancellationException) {
-                throw e
-            } catch (_: Exception) {
-                null
-            } catch (_: OutOfMemoryError) {
-                null
-            }
-            onPreviewReady(preview)
-        }
-    }
-
-    fun previewBackupZip(zipBytes: ByteArray, onPreviewReady: (BackupPreview?) -> Unit) {
-        viewModelScope.launch {
-            val preview = try {
-                withContext(Dispatchers.IO) { repository.parseBackupZipPreview(zipBytes) }
-            } catch (e: kotlinx.coroutines.CancellationException) {
-                throw e
-            } catch (_: Exception) {
-                null
-            } catch (_: OutOfMemoryError) {
-                null
-            }
-            onPreviewReady(preview)
-        }
-    }
-
-    fun executeImport(jsonStr: String, mode: String, context: Context?, onFinished: (Boolean) -> Unit) {
-        viewModelScope.launch {
-            _importProgress.value = Pair(0, 100)
-            val success = try {
-                withContext(Dispatchers.IO) {
-                    repository.importBackupJson(jsonStr, mode, context) { done, total ->
-                        _importProgress.value = Pair(done, total)
-                    }
-                }
-            } catch (e: kotlinx.coroutines.CancellationException) {
-                _importProgress.value = null
-                throw e
-            } catch (_: Exception) {
-                false
-            } catch (_: OutOfMemoryError) {
-                false
-            }
-            _importProgress.value = null
-            onFinished(success)
-        }
-    }
-
-    fun executeImportZip(
-        context: Context,
-        zipBytes: ByteArray,
-        mode: String,
-        onFinished: (Boolean) -> Unit
-    ) {
-        viewModelScope.launch {
-            _importProgress.value = Pair(0, 100)
-            val success = try {
-                withContext(Dispatchers.IO) {
-                    repository.importBackupZip(context, zipBytes, mode) { done, total ->
-                        _importProgress.value = Pair(done, total)
-                    }
-                }
-            } catch (e: kotlinx.coroutines.CancellationException) {
-                _importProgress.value = null
-                throw e
-            } catch (_: Exception) {
-                false
-            } catch (_: OutOfMemoryError) {
-                false
-            }
-            _importProgress.value = null
-            onFinished(success)
-        }
     }
 
     // Invoice Scanner states & methods

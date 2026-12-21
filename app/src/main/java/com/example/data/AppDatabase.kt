@@ -28,6 +28,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun categoryDao(): CategoryDao
     abstract fun settingDao(): SettingDao
     abstract fun teamMemberDao(): TeamMemberDao
+    abstract fun backupDao(): com.example.backup.BackupDao
 
     companion object {
         const val DATABASE_NAME = "diwaniDB"

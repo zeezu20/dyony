@@ -33,6 +33,10 @@ import com.example.data.Party
 import com.example.ui.MainViewModel
 import com.example.ui.theme.*
 import com.example.utils.PhoneUtils
+import com.example.utils.parseDecimalInput
+import com.example.utils.AppLanguage
+import com.example.utils.LocalAppLanguage
+import com.example.utils.tr
 import java.util.Calendar
 
 @Composable
@@ -56,7 +60,7 @@ fun AddPartyDialog(
         containerColor = MaterialTheme.colorScheme.surface,
         title = {
             Text(
-                text = if (initialParty == null) "إضافة شخص / جهة جديدة" else "تعديل بيانات الشخص",
+                text = if (initialParty == null) tr("إضافة شخص / جهة جديدة", "Add new person / party") else tr("تعديل بيانات الشخص", "Edit person details"),
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface
             )
@@ -74,10 +78,10 @@ fun AddPartyDialog(
                         name = it
                         nameError = false
                     },
-                    label = { Text("الاسم الكامل *") },
+                    label = { Text(tr("الاسم الكامل *", "Full name *")) },
                     isError = nameError,
                     supportingText = if (nameError) {
-                        { Text("يرجى إدخال اسم الشخص أو الجهة") }
+                        { Text(tr("يرجى إدخال اسم الشخص أو الجهة", "Please enter the person or party name")) }
                     } else null,
                     singleLine = true,
                     modifier = Modifier
@@ -92,12 +96,12 @@ fun AddPartyDialog(
                         phone = it
                         phoneError = null
                     },
-                    label = { Text("رقم الهاتف (للتذكير عبر واتساب)") },
-                    placeholder = { Text("مثال: 07701234567 أو +9647701234567") },
+                    label = { Text(tr("رقم الهاتف (للتذكير عبر واتساب)", "Phone number (for WhatsApp reminders)")) },
+                    placeholder = { Text(tr("مثال: 07701234567 أو +9647701234567", "e.g. 07701234567 or +9647701234567")) },
                     isError = phoneError != null,
                     supportingText = {
                         Text(
-                            phoneError ?: "يُحوَّل تلقائياً للصيغة الدولية E.164 (+964...) عند الحفظ"
+                            phoneError ?: tr("يُحوَّل تلقائياً للصيغة الدولية E.164 (+964...) عند الحفظ", "Auto-converts to E.164 (+964...) on save")
                         )
                     },
                     singleLine = true,
@@ -123,12 +127,12 @@ fun AddPartyDialog(
                             modifier = Modifier.size(18.dp)
                         )
                         Spacer(Modifier.width(DiwaniSpacing.sm))
-                        Text("استيراد من جهات الاتصال")
+                        Text(tr("استيراد من جهات الاتصال", "Import from contacts"))
                     }
                 }
 
                 Text(
-                    text = "نوع الطرف",
+                    text = tr("نوع الطرف", "Party type"),
                     fontSize = 13.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -141,7 +145,7 @@ fun AddPartyDialog(
                     FilterChip(
                         selected = partyType == "customer",
                         onClick = { partyType = "customer" },
-                        label = { Text("عميل (لنا)") },
+                        label = { Text(tr("عميل (لنا)", "Customer (to us)")) },
                         leadingIcon = {
                             Box(
                                 modifier = Modifier
@@ -158,7 +162,7 @@ fun AddPartyDialog(
                     FilterChip(
                         selected = partyType == "supplier",
                         onClick = { partyType = "supplier" },
-                        label = { Text("مورد (علينا)") },
+                        label = { Text(tr("مورد (علينا)", "Supplier (by us)")) },
                         leadingIcon = {
                             Box(
                                 modifier = Modifier
@@ -175,7 +179,7 @@ fun AddPartyDialog(
                 }
 
                 Text(
-                    text = "العملة الافتراضية",
+                    text = tr("العملة الافتراضية", "Default currency"),
                     fontSize = 13.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -188,7 +192,7 @@ fun AddPartyDialog(
                     FilterChip(
                         selected = currency == "USD",
                         onClick = { currency = "USD" },
-                        label = { Text("دولار ($)") },
+                        label = { Text(tr("دولار ($)", "US Dollar ($)")) },
                         modifier = Modifier
                             .weight(1f)
                             .heightIn(min = DiwaniSizes.touchTarget)
@@ -197,7 +201,7 @@ fun AddPartyDialog(
                     FilterChip(
                         selected = currency == "IQD",
                         onClick = { currency = "IQD" },
-                        label = { Text("دينار عراقي (د.ع)") },
+                        label = { Text(tr("دينار عراقي (د.ع)", "Iraqi Dinar (IQD)")) },
                         modifier = Modifier
                             .weight(1f)
                             .heightIn(min = DiwaniSizes.touchTarget)
@@ -221,7 +225,7 @@ fun AddPartyDialog(
                     .heightIn(min = DiwaniSizes.touchTarget)
                     .testTag("save_party_btn")
             ) {
-                Text("حفظ")
+                Text(tr("حفظ", "Save"))
             }
         },
         dismissButton = {
@@ -229,7 +233,7 @@ fun AddPartyDialog(
                 onClick = onDismiss,
                 modifier = Modifier.heightIn(min = DiwaniSizes.touchTarget)
             ) {
-                Text("إلغاء")
+                Text(tr("إلغاء", "Cancel"))
             }
         }
     )
@@ -260,6 +264,7 @@ fun AddDebtDialog(
     ) -> Unit
 ) {
     val context = LocalContext.current
+    val isArabic = LocalAppLanguage.current == AppLanguage.AR
     val isEditing = initialDebt != null
 
     val initialParty = remember(parties, preselectedPartyId, initialDebt, initialVoiceResult) {
@@ -352,7 +357,7 @@ fun AddDebtDialog(
         } else {
             Toast.makeText(
                 context,
-                "يرجى منح إذن الإشعارات لتفعيل تنبيهات مواعيد السداد",
+                if (isArabic) "يرجى منح إذن الإشعارات لتفعيل تنبيهات مواعيد السداد" else "Please grant notification permission to enable due-date alerts",
                 Toast.LENGTH_SHORT
             ).show()
         }
@@ -370,7 +375,7 @@ fun AddDebtDialog(
         containerColor = MaterialTheme.colorScheme.surface,
         title = {
             Text(
-                text = if (isEditing) "تعديل بيانات الدين" else "إضافة دين جديد",
+                text = if (isEditing) tr("تعديل بيانات الدين", "Edit debt details") else tr("إضافة دين جديد", "Add new debt"),
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface
             )
@@ -386,15 +391,15 @@ fun AddDebtDialog(
                 // Party selector
                 Box(modifier = Modifier.fillMaxWidth()) {
                     OutlinedTextField(
-                        value = selectedParty?.name ?: "اختر الشخص...",
+                        value = selectedParty?.name ?: tr("اختر الشخص...", "Select person..."),
                         onValueChange = {},
                         readOnly = true,
-                        label = { Text("الشخص / الجهة *") },
+                        label = { Text(tr("الشخص / الجهة *", "Person / party *")) },
                         isError = showPartyError,
                         trailingIcon = {
                             Icon(
                                 imageVector = Icons.Default.ArrowDropDown,
-                                contentDescription = "اختر الشخص"
+                                contentDescription = tr("اختر الشخص", "Select person")
                             )
                         },
                         modifier = Modifier
@@ -427,7 +432,7 @@ fun AddDebtDialog(
                     ) {
                         if (parties.isEmpty()) {
                             DropdownMenuItem(
-                                text = { Text("لا يوجد أشخاص مضافون بعد") },
+                                text = { Text(tr("لا يوجد أشخاص مضافون بعد", "No people added yet")) },
                                 onClick = { partyDropdownExpanded = false }
                             )
                         } else {
@@ -456,7 +461,7 @@ fun AddDebtDialog(
                     FilterChip(
                         selected = debtType == "credit",
                         onClick = { debtType = "credit" },
-                        label = { Text("إعطاء الدين (لنا)") },
+                        label = { Text(tr("إعطاء الدين (لنا)", "Loan given (to us)")) },
                         leadingIcon = if (debtType == "credit") {
                             { Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(16.dp)) }
                         } else null,
@@ -474,7 +479,7 @@ fun AddDebtDialog(
                     FilterChip(
                         selected = debtType == "debit",
                         onClick = { debtType = "debit" },
-                        label = { Text("علينا (استلفت)") },
+                        label = { Text(tr("علينا (استلفت)", "We borrowed (by us)")) },
                         leadingIcon = if (debtType == "debit") {
                             { Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(16.dp)) }
                         } else null,
@@ -497,10 +502,10 @@ fun AddDebtDialog(
                         amountText = it
                         showAmountError = false
                     },
-                    label = { Text("المبلغ *") },
+                    label = { Text(tr("المبلغ *", "Amount *")) },
                     isError = showAmountError,
                     supportingText = if (showAmountError) {
-                        { Text("أدخل مبلغاً صحيحاً أكبر من صفر") }
+                        { Text(tr("أدخل مبلغاً صحيحاً أكبر من صفر", "Enter a valid amount greater than zero")) }
                     } else null,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     trailingIcon = {
@@ -508,7 +513,7 @@ fun AddDebtDialog(
                             onClick = { showCalculator = true },
                             modifier = Modifier.testTag("debt_calc_btn")
                         ) {
-                            Icon(Icons.Default.Calculate, contentDescription = "الحاسبة")
+                            Icon(Icons.Default.Calculate, contentDescription = tr("الحاسبة", "Calculator"))
                         }
                     },
                     singleLine = true,
@@ -525,7 +530,7 @@ fun AddDebtDialog(
                     FilterChip(
                         selected = currency == "USD",
                         onClick = { currency = "USD" },
-                        label = { Text("دولار ($)") },
+                        label = { Text(tr("دولار ($)", "US Dollar ($)")) },
                         modifier = Modifier
                             .weight(1f)
                             .heightIn(min = DiwaniSizes.touchTarget)
@@ -533,7 +538,7 @@ fun AddDebtDialog(
                     FilterChip(
                         selected = currency == "IQD",
                         onClick = { currency = "IQD" },
-                        label = { Text("دينار عراقي (د.ع)") },
+                        label = { Text(tr("دينار عراقي (د.ع)", "Iraqi Dinar (IQD)")) },
                         modifier = Modifier
                             .weight(1f)
                             .heightIn(min = DiwaniSizes.touchTarget)
@@ -544,7 +549,7 @@ fun AddDebtDialog(
                     OutlinedTextField(
                         value = exchangeRateText,
                         onValueChange = { exchangeRateText = it },
-                        label = { Text("سعر صرف الدولار (مثال: 1500)") },
+                        label = { Text(tr("سعر صرف الدولار (مثال: 1500)", "USD exchange rate (e.g. 1500)")) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         singleLine = true,
                         modifier = Modifier
@@ -569,7 +574,7 @@ fun AddDebtDialog(
                 ) {
                     Icon(Icons.Default.CalendarMonth, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(DiwaniSpacing.sm))
-                    Text("تاريخ الدين: ${formatArabicDate(debtDateMillis)}")
+                    Text(tr("تاريخ الدين: ${formatArabicDate(debtDateMillis)}", "Debt date: ${formatArabicDate(debtDateMillis)}"))
                 }
 
                 // Optional Reminder Date selector
@@ -601,9 +606,9 @@ fun AddDebtDialog(
                         Spacer(Modifier.width(DiwaniSpacing.sm))
                         Text(
                             if (reminderDateMillis != null)
-                                "تذكير: ${formatArabicDate(reminderDateMillis!!)}"
+                                tr("تذكير: ${formatArabicDate(reminderDateMillis!!)}", "Reminder: ${formatArabicDate(reminderDateMillis!!)}")
                             else
-                                "تحديد موعد تذكير"
+                                tr("تحديد موعد تذكير", "Set a reminder date")
                         )
                     }
                     if (reminderDateMillis != null) {
@@ -611,14 +616,14 @@ fun AddDebtDialog(
                             onClick = { reminderDateMillis = null },
                             modifier = Modifier.size(DiwaniSizes.touchTarget)
                         ) {
-                            Icon(Icons.Default.Close, contentDescription = "إزالة التذكير")
+                            Icon(Icons.Default.Close, contentDescription = tr("إزالة التذكير", "Remove reminder"))
                         }
                     }
                 }
 
                 if (isFridayReminder) {
                     Text(
-                        text = "ملاحظة: يوافق هذا الموعد يوم الجمعة، وسيتم تأجيل التذكير تلقائياً إلى السبت 9:00 صباحاً.",
+                        text = tr("ملاحظة: يوافق هذا الموعد يوم الجمعة، وسيتم تأجيل التذكير تلقائياً إلى السبت 9:00 صباحاً.", "Note: this date falls on Friday; the reminder will auto-postpone to Saturday 9:00 AM."),
                         fontSize = 12.sp,
                         color = DiwaniGold
                     )
@@ -633,7 +638,7 @@ fun AddDebtDialog(
                 OutlinedTextField(
                     value = noteText,
                     onValueChange = { noteText = it },
-                    label = { Text("ملاحظات / البيان") },
+                    label = { Text(tr("ملاحظات / البيان", "Notes / description")) },
                     maxLines = 2,
                     modifier = Modifier
                         .fillMaxWidth()
@@ -644,7 +649,7 @@ fun AddDebtDialog(
                 OutlinedTextField(
                     value = collateralText,
                     onValueChange = { collateralText = it },
-                    label = { Text("الرهن أو الضمان (اختياري)") },
+                    label = { Text(tr("الرهن أو الضمان (اختياري)", "Collateral (optional)")) },
                     singleLine = true,
                     modifier = Modifier
                         .fillMaxWidth()
@@ -658,11 +663,11 @@ fun AddDebtDialog(
                         horizontalArrangement = Arrangement.spacedBy(DiwaniSpacing.sm)
                     ) {
                         val types = listOf(
-                            "device" to "جهاز",
-                            "document" to "وثيقة",
-                            "jewelry" to "ذهب",
-                            "key" to "مفتاح",
-                            "other" to "أخرى"
+                            "device" to tr("جهاز", "Device"),
+                            "document" to tr("وثيقة", "Document"),
+                            "jewelry" to tr("ذهب", "Jewelry"),
+                            "key" to tr("مفتاح", "Key"),
+                            "other" to tr("أخرى", "Other")
                         )
                         types.forEach { (key, label) ->
                             FilterChip(
@@ -680,7 +685,7 @@ fun AddDebtDialog(
             Button(
                 onClick = {
                     val party = selectedParty
-                    val parsedAmount = amountText.trim().toDoubleOrNull()
+                    val parsedAmount = parseDecimalInput(amountText)
                     if (party == null) {
                         showPartyError = true
                         return@Button
@@ -690,7 +695,7 @@ fun AddDebtDialog(
                         return@Button
                     }
                     val parsedRate = if (currency == "IQD") {
-                        exchangeRateText.trim().toDoubleOrNull()?.takeIf { it > 0 } ?: defaultExchangeRate
+                        parseDecimalInput(exchangeRateText)?.takeIf { it > 0 } ?: defaultExchangeRate
                     } else {
                         null
                     }
@@ -713,7 +718,7 @@ fun AddDebtDialog(
                     .heightIn(min = DiwaniSizes.touchTarget)
                     .testTag("save_debt_btn")
             ) {
-                Text(if (isEditing) "حفظ التعديلات" else "حفظ الدين")
+                Text(if (isEditing) tr("حفظ التعديلات", "Save changes") else tr("حفظ الدين", "Save debt"))
             }
         },
         dismissButton = {
@@ -721,7 +726,7 @@ fun AddDebtDialog(
                 onClick = onDismiss,
                 modifier = Modifier.heightIn(min = DiwaniSizes.touchTarget)
             ) {
-                Text("إلغاء")
+                Text(tr("إلغاء", "Cancel"))
             }
         }
     )

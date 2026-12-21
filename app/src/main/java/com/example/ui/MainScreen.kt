@@ -1,19 +1,26 @@
 package com.example.ui
 
 import android.Manifest
-import android.app.Activity
 import android.content.Context
-import android.content.Intent
 import android.content.pm.PackageManager
 import android.widget.Toast
 import androidx.core.content.ContextCompat
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import com.example.backup.BackupScreen
+import com.example.utils.ContactImporter
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Chat
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.CompositionLocalProvider
+import com.example.utils.AppLanguage
+import com.example.utils.LocalAppLanguage
+import com.example.utils.tr
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -21,7 +28,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.core.content.FileProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.BuildConfig
 import com.example.data.Debt
@@ -65,7 +71,6 @@ fun MainScreen(viewModel: MainViewModel) {
     val selectedPartyId by viewModel.selectedPartyId.collectAsStateWithLifecycle()
     val searchQuery by viewModel.searchQuery.collectAsStateWithLifecycle()
     val isLocked by viewModel.isLocked.collectAsStateWithLifecycle()
-    val importProgress by viewModel.importProgress.collectAsStateWithLifecycle()
     val isScanningInvoice by viewModel.isScanningInvoice.collectAsStateWithLifecycle()
     val scannedInvoiceData by viewModel.scannedInvoiceData.collectAsStateWithLifecycle()
     val scanErrorMessage by viewModel.scanErrorMessage.collectAsStateWithLifecycle()
@@ -115,7 +120,26 @@ fun MainScreen(viewModel: MainViewModel) {
         }
     }
 
-    MyApplicationTheme(darkTheme = isDarkTheme) {
+    val appLanguage = AppLanguage.normalize(settingsMap[AppLanguage.KEY_LANGUAGE])
+    val isArabic = appLanguage == AppLanguage.AR
+    val contactsPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) {
+            showImportContactsDialog = true
+        } else {
+            Toast.makeText(
+                context,
+                if (isArabic) "يرجى منح إذن جهات الاتصال من إعدادات الهاتف للاستيراد" else "Please grant contacts permission from phone settings to import",
+                Toast.LENGTH_LONG
+            ).show()
+        }
+    }
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { _ -> }
+    CompositionLocalProvider(LocalAppLanguage provides appLanguage) {
+    MyApplicationTheme(darkTheme = isDarkTheme, isRtl = AppLanguage.isRtl(appLanguage)) {
         if (isLocked) {
             PinLockScreen(
                 correctPin = storedPin,
@@ -137,16 +161,17 @@ fun MainScreen(viewModel: MainViewModel) {
         }
 
         // Surface a notification's pending update.
+        // Contacts permission is requested only when the user taps "Import from contacts".
         LaunchedEffect(Unit) {
-            if (android.os.Build.VERSION.SDK_INT >= 33 &&
-                ContextCompat.checkSelfPermission(
-                    context,
-                    Manifest.permission.POST_NOTIFICATIONS
-                ) != PackageManager.PERMISSION_GRANTED
-            ) {
-                (context as? Activity)?.requestPermissions(
-                    arrayOf(Manifest.permission.POST_NOTIFICATIONS), 77
-                )
+            val needsNotifications = android.os.Build.VERSION.SDK_INT >= 33 &&
+                ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+
+            if (needsNotifications) {
+                try {
+                    notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                } catch (_: Exception) {
+                    // Never crash the app if the permission prompt cannot be shown.
+                }
             }
             val prefs = context.prefs()
             prefs.getString("pending_version", null)?.let { version ->
@@ -232,8 +257,11 @@ fun MainScreen(viewModel: MainViewModel) {
                                         color = MaterialTheme.colorScheme.onSurface
                                     )
                                     Text(
-                                        text = if (activeTeamMember == null) "مدير • اضغط لتبديل المسجّل"
-                                        else "${if (activeTeamMember?.role == "admin") "مدير" else "عضو"} • اضغط لإدارة الفريق",
+                                        text = if (activeTeamMember == null) tr("مدير • اضغط لتبديل المسجّل", "Owner • tap to switch recorder")
+                                        else tr(
+                                            "${if (activeTeamMember?.role == "admin") "مدير" else "عضو"} • اضغط لإدارة الفريق",
+                                            "${if (activeTeamMember?.role == "admin") "Admin" else "Member"} • tap to manage the team"
+                                        ),
                                         fontSize = 11.sp,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
@@ -247,7 +275,7 @@ fun MainScreen(viewModel: MainViewModel) {
                             selected = currentScreen == Screen.DASHBOARD,
                             onClick = { navigateFromDrawer(Screen.DASHBOARD) },
                             icon = { Icon(Icons.Default.People, contentDescription = null) },
-                            label = { Text("إدارة الأشخاص والديون") },
+                            label = { Text(tr("إدارة الأشخاص والديون", "People & debts")) },
                             modifier = Modifier
                                 .padding(NavigationDrawerItemDefaults.ItemPadding)
                                 .testTag("drawer_dashboard_item")
@@ -257,7 +285,7 @@ fun MainScreen(viewModel: MainViewModel) {
                             selected = currentScreen == Screen.TEAM,
                             onClick = { navigateFromDrawer(Screen.TEAM) },
                             icon = { Icon(Icons.Default.Groups, contentDescription = null) },
-                            label = { Text("الفريق") },
+                            label = { Text(tr("الفريق", "Team")) },
                             badge = if (teamMembers.isNotEmpty()) {
                                 { Text("${teamMembers.size}") }
                             } else null,
@@ -270,7 +298,7 @@ fun MainScreen(viewModel: MainViewModel) {
                             selected = currentScreen == Screen.TRASH,
                             onClick = { navigateFromDrawer(Screen.TRASH) },
                             icon = { Icon(Icons.Default.DeleteOutline, contentDescription = null, tint = DiwaniRed) },
-                            label = { Text("سلة المحذوفات") },
+                            label = { Text(tr("سلة المحذوفات", "Trash")) },
                             badge = if (trashCount > 0) {
                                 { Badge { Text("$trashCount") } }
                             } else null,
@@ -285,15 +313,15 @@ fun MainScreen(viewModel: MainViewModel) {
                             selected = currentScreen == Screen.EXPENSES,
                             onClick = { navigateFromDrawer(Screen.EXPENSES) },
                             icon = { Icon(Icons.Default.AccountBalanceWallet, contentDescription = null) },
-                            label = { Text("المصاريف") },
+                            label = { Text(tr("المصاريف", "Expenses")) },
                             modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding)
                         )
 
                         NavigationDrawerItem(
                             selected = currentScreen == Screen.REMINDERS,
                             onClick = { navigateFromDrawer(Screen.REMINDERS) },
-                            icon = { Icon(Icons.Default.Chat, contentDescription = null) },
-                            label = { Text("تذكيرات واتساب") },
+                            icon = { Icon(Icons.AutoMirrored.Filled.Chat, contentDescription = null) },
+                            label = { Text(tr("تذكيرات واتساب", "WhatsApp reminders")) },
                             modifier = Modifier
                                 .padding(NavigationDrawerItemDefaults.ItemPadding)
                                 .testTag("drawer_reminders_item")
@@ -303,7 +331,7 @@ fun MainScreen(viewModel: MainViewModel) {
                             selected = currentScreen == Screen.ZAKAT,
                             onClick = { navigateFromDrawer(Screen.ZAKAT) },
                             icon = { Icon(Icons.Default.Calculate, contentDescription = null) },
-                            label = { Text("حاسبة الزكاة") },
+                            label = { Text(tr("حاسبة الزكاة", "Zakat calculator")) },
                             modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding)
                         )
 
@@ -314,19 +342,12 @@ fun MainScreen(viewModel: MainViewModel) {
                                 triggerAllDebtsPdfExport()
                             },
                             icon = { Icon(Icons.Default.PictureAsPdf, contentDescription = null) },
-                            label = { Text("تصدير كل الديون PDF") },
+                            label = { Text(tr("تصدير كل الديون PDF", "Export all debts PDF")) },
                             modifier = Modifier
                                 .padding(NavigationDrawerItemDefaults.ItemPadding)
                                 .testTag("drawer_export_pdf_item")
                         )
 
-                        NavigationDrawerItem(
-                            selected = currentScreen == Screen.BACKUP_RESTORE,
-                            onClick = { navigateFromDrawer(Screen.BACKUP_RESTORE) },
-                            icon = { Icon(Icons.Default.Backup, contentDescription = null) },
-                            label = { Text("النسخة الاحتياطية والاستعادة") },
-                            modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding)
-                        )
 
                         HorizontalDivider(modifier = Modifier.padding(horizontal = DiwaniSpacing.lg, vertical = DiwaniSpacing.sm))
 
@@ -334,8 +355,18 @@ fun MainScreen(viewModel: MainViewModel) {
                             selected = currentScreen == Screen.SETTINGS,
                             onClick = { navigateFromDrawer(Screen.SETTINGS) },
                             icon = { Icon(Icons.Default.Settings, contentDescription = null) },
-                            label = { Text("الإعدادات") },
+                            label = { Text(tr("الإعدادات", "Settings")) },
                             modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding)
+                        )
+
+                        NavigationDrawerItem(
+                            selected = currentScreen == Screen.BACKUP,
+                            onClick = { navigateFromDrawer(Screen.BACKUP) },
+                            icon = { Icon(Icons.Default.Archive, contentDescription = null) },
+                            label = { Text(tr("النسخ الاحتياطي", "Backup")) },
+                            modifier = Modifier
+                                .padding(NavigationDrawerItemDefaults.ItemPadding)
+                                .testTag("drawer_backup_item")
                         )
 
                         // Quick Toggles in Drawer (Screenshot 6: ملخص التسديد + الوضع الليلي)
@@ -356,7 +387,7 @@ fun MainScreen(viewModel: MainViewModel) {
                                     tint = MaterialTheme.colorScheme.primary
                                 )
                                 Text(
-                                    text = "ملخص التسديد",
+                                    text = tr("ملخص التسديد", "Payment summary"),
                                     fontSize = 14.sp,
                                     fontWeight = FontWeight.Medium
                                 )
@@ -387,7 +418,7 @@ fun MainScreen(viewModel: MainViewModel) {
                                     tint = MaterialTheme.colorScheme.primary
                                 )
                                 Text(
-                                    text = "الوضع الليلي",
+                                    text = tr("الوضع الليلي", "Dark mode"),
                                     fontSize = 14.sp,
                                     fontWeight = FontWeight.Medium
                                 )
@@ -409,7 +440,7 @@ fun MainScreen(viewModel: MainViewModel) {
                                     viewModel.lockApp()
                                 },
                                 icon = { Icon(Icons.Default.Lock, contentDescription = null, tint = DiwaniRed) },
-                                label = { Text("قفل التطبيق", color = DiwaniRed) },
+                                label = { Text(tr("قفل التطبيق", "Lock app"), color = DiwaniRed) },
                                 modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding)
                             )
                         }
@@ -423,13 +454,16 @@ fun MainScreen(viewModel: MainViewModel) {
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
                             Text(
-                                text = "ديوني • الإصدار ${BuildConfig.VERSION_NAME}",
+                                text = tr(
+                                    "ديوني • الإصدار ${BuildConfig.VERSION_NAME}",
+                                    "Diwani • v${BuildConfig.VERSION_NAME}"
+                                ),
                                 fontSize = 10.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                             Text(
-                                text = "بياناتك تبقى على جهازك",
+                                text = tr("بياناتك تبقى على جهازك", "Your data stays on your device"),
                                 fontSize = 9.sp,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
                             )
@@ -472,8 +506,8 @@ fun MainScreen(viewModel: MainViewModel) {
                                                 Screen.TRASH -> "سلة المحذوفات"
                                                 Screen.TEAM -> "الفريق"
                                                 Screen.ZAKAT -> "حاسبة الزكاة"
-                                                Screen.BACKUP_RESTORE -> "النسخ الاحتياطي"
                                                 Screen.SETTINGS -> "الإعدادات"
+                                                Screen.BACKUP -> "النسخ الاحتياطي"
                                             },
                                             fontWeight = FontWeight.ExtraBold,
                                             fontSize = 20.sp,
@@ -572,13 +606,6 @@ fun MainScreen(viewModel: MainViewModel) {
                                     modifier = Modifier.testTag("team_nav_btn")
                                 )
                                 NavigationBarItem(
-                                    selected = currentScreen == Screen.BACKUP_RESTORE,
-                                    onClick = { viewModel.navigateTo(Screen.BACKUP_RESTORE) },
-                                    icon = { Icon(Icons.Default.Backup, contentDescription = null) },
-                                    label = { Text("النسخ", fontSize = 11.sp) },
-                                    modifier = Modifier.testTag("backup_nav_btn")
-                                )
-                                NavigationBarItem(
                                     selected = currentScreen == Screen.SETTINGS,
                                     onClick = { viewModel.navigateTo(Screen.SETTINGS) },
                                     icon = { Icon(Icons.Default.Settings, contentDescription = null) },
@@ -624,13 +651,6 @@ fun MainScreen(viewModel: MainViewModel) {
                                     onClick = { viewModel.navigateTo(Screen.ZAKAT) },
                                     icon = { Icon(Icons.Default.Calculate, contentDescription = "الزكاة") },
                                     label = { Text("الزكاة", fontSize = 11.sp) }
-                                )
-                                NavigationRailItem(
-                                    selected = currentScreen == Screen.BACKUP_RESTORE,
-                                    onClick = { viewModel.navigateTo(Screen.BACKUP_RESTORE) },
-                                    icon = { Icon(Icons.Default.Backup, contentDescription = "النسخ") },
-                                    label = { Text("النسخ", fontSize = 11.sp) },
-                                    modifier = Modifier.testTag("backup_nav_btn")
                                 )
                                 NavigationRailItem(
                                     selected = currentScreen == Screen.SETTINGS,
@@ -876,24 +896,6 @@ fun MainScreen(viewModel: MainViewModel) {
                                     )
                                 }
 
-                                Screen.BACKUP_RESTORE -> {
-                                    BackupRestoreScreen(
-                                        importProgress = importProgress,
-                                        onSaveCsv = { cb -> viewModel.saveBackupCsvToDevice(context, cb) },
-                                        onSaveJson = { cb -> viewModel.saveBackupJsonToDevice(context, cb) },
-                                        onSaveZip = { cb -> viewModel.saveBackupZipToDevice(context, cb) },
-                                        onPreviewJsonOrCsv = { text, cb -> viewModel.previewBackup(text, cb) },
-                                        onPreviewZip = { bytes, cb -> viewModel.previewBackupZip(bytes, cb) },
-                                        onExecuteJsonOrCsvImport = { text, mode, cb ->
-                                            viewModel.executeImport(text, mode, context, cb)
-                                        },
-                                        onExecuteZipImport = { bytes, mode, cb ->
-                                            viewModel.executeImportZip(context, bytes, mode, cb)
-                                        },
-                                        onBack = { viewModel.goBack() }
-                                    )
-                                }
-
                                 Screen.SETTINGS -> {
                                     SettingsScreen(
                                         settingsMap = settingsMap,
@@ -902,6 +904,10 @@ fun MainScreen(viewModel: MainViewModel) {
                                         onBack = { viewModel.goBack() },
                                         onReplayOnboarding = { showOnboarding = true }
                                     )
+                                }
+
+                                Screen.BACKUP -> {
+                                    BackupScreen(onBack = { viewModel.goBack() })
                                 }
                             }
                         }
@@ -914,7 +920,19 @@ fun MainScreen(viewModel: MainViewModel) {
             AddPartyDialog(
                 onImportContacts = {
                     showAddPartyDialog = false
-                    showImportContactsDialog = true
+                    if (ContactImporter.hasPermission(context)) {
+                        showImportContactsDialog = true
+                    } else {
+                        try {
+                            contactsPermissionLauncher.launch(Manifest.permission.READ_CONTACTS)
+                        } catch (_: Exception) {
+                            Toast.makeText(
+                                context,
+                                if (isArabic) "تعذر طلب إذن جهات الاتصال" else "Could not request contacts permission",
+                                Toast.LENGTH_LONG
+                            ).show()
+                        }
+                    }
                 },
                 onDismiss = { showAddPartyDialog = false },
                 onConfirm = { name, phone, currency, partyType ->
@@ -1061,6 +1079,7 @@ fun MainScreen(viewModel: MainViewModel) {
                 }
             )
         }
+    }
     }
 }
 

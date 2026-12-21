@@ -50,6 +50,7 @@ import com.example.ui.theme.DiwaniRed
 import com.example.ui.theme.DiwaniSizes
 import com.example.ui.theme.DiwaniSpacing
 import com.example.ui.theme.DiwaniTeal
+import com.example.utils.tr
 
 internal data class PartySummary(
     val party: Party,
@@ -128,7 +129,7 @@ internal fun DashboardSummaryCard(
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Text(
-                        text = "صافي الرصيد",
+                        text = tr("صافي الرصيد", "Net balance"),
                         fontSize = 13.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = heroMuted
@@ -138,7 +139,7 @@ internal fun DashboardSummaryCard(
                         shape = CircleShape
                     ) {
                         Text(
-                            text = "محفظة الديون",
+                            text = tr("محفظة الديون", "Debt wallet"),
                             fontSize = 10.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = heroMuted,
@@ -171,8 +172,8 @@ internal fun DashboardSummaryCard(
                     horizontalArrangement = Arrangement.spacedBy(DiwaniSpacing.lg)
                 ) {
                     SummaryHeroColumn(
-                        label = "لنا",
-                        caption = "إعطاء الدين",
+                        label = tr("لنا", "To us"),
+                        caption = tr("إعطاء الدين", "Loans given"),
                         usd = creditRemUsd,
                         iqd = creditRemIqd,
                         accent = positive,
@@ -181,8 +182,8 @@ internal fun DashboardSummaryCard(
                         modifier = Modifier.weight(1f)
                     )
                     SummaryHeroColumn(
-                        label = "علينا",
-                        caption = "تسديد الدين",
+                        label = tr("علينا", "By us"),
+                        caption = tr("تسديد الدين", "Payments made"),
                         usd = debitRemUsd,
                         iqd = debitRemIqd,
                         accent = negative,
@@ -194,7 +195,7 @@ internal fun DashboardSummaryCard(
 
                 if (paidUsd > 0 || paidIqd > 0) {
                     Text(
-                        text = "إجمالي المسدد: ${formatUsd(paidUsd)}" +
+                        text = tr("إجمالي المسدد: ${formatUsd(paidUsd)}", "Total paid: ${formatUsd(paidUsd)}") +
                             if (paidIqd > 0) " • ${formatIqd(paidIqd)}" else "",
                         fontSize = 10.sp,
                         color = heroMuted
@@ -205,11 +206,12 @@ internal fun DashboardSummaryCard(
     }
 }
 
+@Composable
 private fun signedAmount(amount: Double, currency: String, signedValue: Double): String {
     val formatted = formatAmount(amount, currency)
     return when {
-        signedValue > 0 -> "$formatted لنا"
-        signedValue < 0 -> "$formatted علينا"
+        signedValue > 0 -> tr("$formatted لنا", "$formatted to us")
+        signedValue < 0 -> tr("$formatted علينا", "$formatted by us")
         else -> formatted
     }
 }
@@ -311,7 +313,7 @@ internal fun DebtsTabPartyCard(
                 ) {
                     Icon(
                         imageVector = if (expanded) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
-                        contentDescription = if (expanded) "طي التفاصيل" else "عرض سريع",
+                        contentDescription = if (expanded) tr("طي التفاصيل", "Collapse details") else tr("عرض سريع", "Quick view"),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
@@ -339,7 +341,7 @@ internal fun DebtsTabPartyCard(
                             modifier = Modifier.testTag("party_type_badge_${party.id}")
                         ) {
                             Text(
-                                text = if (isSupplierParty) "مورد" else "عميل",
+                                text = tr(if (isSupplierParty) "مورد" else "عميل", if (isSupplierParty) "Supplier" else "Customer"),
                                 fontSize = 10.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = partyTypeColor,
@@ -354,7 +356,7 @@ internal fun DebtsTabPartyCard(
                                 shape = CircleShape
                             ) {
                                 Text(
-                                    text = "متأخر",
+                                    text = tr("متأخر", "Overdue"),
                                     fontSize = 10.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = DiwaniDelay,
@@ -366,15 +368,15 @@ internal fun DebtsTabPartyCard(
 
                     val balanceLabel = buildList {
                         if (summary.netUsd != 0.0) {
-                            add(formatAmount(kotlin.math.abs(summary.netUsd), "USD") + if (summary.netUsd > 0) " لنا" else " علينا")
+                            add(formatAmount(kotlin.math.abs(summary.netUsd), "USD") + if (summary.netUsd > 0) tr(" لنا", " to us") else tr(" علينا", " by us"))
                         }
                         if (summary.netIqd != 0.0) {
-                            add(formatAmount(kotlin.math.abs(summary.netIqd), "IQD") + if (summary.netIqd > 0) " لنا" else " علينا")
+                            add(formatAmount(kotlin.math.abs(summary.netIqd), "IQD") + if (summary.netIqd > 0) tr(" لنا", " to us") else tr(" علينا", " by us"))
                         }
-                    }.ifEmpty { listOf("خالص") }.joinToString(" • ")
+                    }.ifEmpty { listOf(tr("خالص", "Settled")) }.joinToString(" • ")
 
                     Text(
-                        text = "الرصيد الصافي: $balanceLabel",
+                        text = tr("الرصيد الصافي: $balanceLabel", "Net balance: $balanceLabel"),
                         fontSize = 13.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = avatarColor
@@ -391,7 +393,7 @@ internal fun DebtsTabPartyCard(
                                 border = BorderStroke(DiwaniSizes.borderWidth, DiwaniTeal.copy(alpha = 0.25f))
                             ) {
                                 Text(
-                                    text = "إعطاء الدين: ${summary.creditCount}",
+                                    text = tr("إعطاء الدين: ${summary.creditCount}", "Loans given: ${summary.creditCount}"),
                                     fontSize = 11.sp,
                                     fontWeight = FontWeight.SemiBold,
                                     color = DiwaniTeal,
@@ -404,7 +406,7 @@ internal fun DebtsTabPartyCard(
                                 border = BorderStroke(DiwaniSizes.borderWidth, DiwaniRed.copy(alpha = 0.25f))
                             ) {
                                 Text(
-                                    text = "تسديد الدين: ${summary.paymentsCount}",
+                                    text = tr("تسديد الدين: ${summary.paymentsCount}", "Payments: ${summary.paymentsCount}"),
                                     fontSize = 11.sp,
                                     fontWeight = FontWeight.SemiBold,
                                     color = DiwaniRed,
@@ -423,7 +425,7 @@ internal fun DebtsTabPartyCard(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = party.name.trim().firstOrNull()?.toString() ?: "؟",
+                        text = party.name.trim().firstOrNull()?.toString() ?: tr("؟", "?"),
                         fontSize = 17.sp,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.primary
@@ -447,7 +449,7 @@ internal fun DebtsTabPartyCard(
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     if (summary.partyDebts.isEmpty()) {
                         Text(
-                            text = "لا توجد معاملات مسجلة بعد",
+                            text = tr("لا توجد معاملات مسجلة بعد", "No transactions yet"),
                             fontSize = 12.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -481,7 +483,7 @@ internal fun DebtsTabPartyCard(
                                             modifier = Modifier.testTag("debt_overdue_badge_${d.id}")
                                         ) {
                                             Text(
-                                                text = "متأخر",
+                                                text = tr("متأخر", "Overdue"),
                                                 fontSize = 9.sp,
                                                 fontWeight = FontWeight.Bold,
                                                 color = DiwaniDelay,
@@ -501,7 +503,7 @@ internal fun DebtsTabPartyCard(
                         }
                         if (summary.partyDebts.size > 3) {
                             Text(
-                                text = "عرض جميع المعاملات (${summary.partyDebts.size})...",
+                                text = tr("عرض جميع المعاملات (${summary.partyDebts.size})...", "Show all transactions (${summary.partyDebts.size})..."),
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 color = MaterialTheme.colorScheme.primary
@@ -572,7 +574,7 @@ internal fun PersonsTabPartyCard(
                             modifier = Modifier.testTag("party_type_badge_persons_${party.id}")
                         ) {
                             Text(
-                                text = if (isSupplier) "مورد" else "عميل",
+                                text = tr(if (isSupplier) "مورد" else "عميل", if (isSupplier) "Supplier" else "Customer"),
                                 fontSize = 10.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = typeColor,
@@ -585,15 +587,15 @@ internal fun PersonsTabPartyCard(
 
                     val balanceText = buildList {
                         if (summary.netUsd != 0.0) {
-                            add(formatAmount(kotlin.math.abs(summary.netUsd), "USD") + if (summary.netUsd > 0) " (لنا)" else " (علينا)")
+                            add(formatAmount(kotlin.math.abs(summary.netUsd), "USD") + if (summary.netUsd > 0) tr(" (لنا)", " (to us)") else tr(" (علينا)", " (by us)"))
                         }
                         if (summary.netIqd != 0.0) {
-                            add(formatAmount(kotlin.math.abs(summary.netIqd), "IQD") + if (summary.netIqd > 0) " (لنا)" else " (علينا)")
+                            add(formatAmount(kotlin.math.abs(summary.netIqd), "IQD") + if (summary.netIqd > 0) tr(" (لنا)", " (to us)") else tr(" (علينا)", " (by us)"))
                         }
-                    }.ifEmpty { listOf("0 (خالص)") }.joinToString(" • ")
+                    }.ifEmpty { listOf(tr("0 (خالص)", "0 (settled)")) }.joinToString(" • ")
 
                     Text(
-                        text = "الرصيد الصافي: $balanceText",
+                        text = tr("الرصيد الصافي: $balanceText", "Net balance: $balanceText"),
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Bold,
                         color = balanceColor
@@ -604,12 +606,12 @@ internal fun PersonsTabPartyCard(
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Text(
-                            text = "عدد الديون: ${summary.totalDebtsCount}",
+                            text = tr("عدد الديون: ${summary.totalDebtsCount}", "Debts count: ${summary.totalDebtsCount}"),
                             fontSize = 11.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         Text(
-                            text = "تاريخ الإضافة: ${formatArabicDate(party.createdAt)}",
+                            text = tr("تاريخ الإضافة: ${formatArabicDate(party.createdAt)}", "Added: ${formatArabicDate(party.createdAt)}"),
                             fontSize = 11.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -617,9 +619,9 @@ internal fun PersonsTabPartyCard(
 
                     Text(
                         text = if (summary.lastPaymentDate != null)
-                            "آخر دفعة: ${formatRelativeDaysArabic(summary.lastPaymentDate)}"
+                            tr("آخر دفعة: ${formatRelativeDaysArabic(summary.lastPaymentDate)}", "Last payment: ${formatRelativeDaysArabic(summary.lastPaymentDate)}")
                         else
-                            "لا توجد دفعات بعد",
+                            tr("لا توجد دفعات بعد", "No payments yet"),
                         fontSize = 11.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = if (summary.lastPaymentDate != null) DiwaniTeal else DiwaniRed.copy(alpha = 0.8f)
@@ -650,28 +652,28 @@ internal fun PersonsTabPartyCard(
             ) {
                 PersonCardActionPill(
                     icon = Icons.Default.Add,
-                    label = "دين جديد",
+                    label = tr("دين جديد", "New debt"),
                     tint = DiwaniTeal,
                     onClick = onAddDebt,
                     modifier = Modifier.weight(1f).testTag("quick_add_debt_${party.id}")
                 )
                 PersonCardActionPill(
                     icon = Icons.Default.Visibility,
-                    label = "عرض الديون",
+                    label = tr("عرض الديون", "View debts"),
                     tint = MaterialTheme.colorScheme.primary,
                     onClick = onViewDebts,
                     modifier = Modifier.weight(1f).testTag("quick_view_debts_${party.id}")
                 )
                 PersonCardActionPill(
                     icon = Icons.Default.Share,
-                    label = "رابط الديون",
+                    label = tr("رابط الديون", "Debts link"),
                     tint = DiwaniBlue,
                     onClick = onShareLink,
                     modifier = Modifier.weight(1f).testTag("quick_share_link_${party.id}")
                 )
                 PersonCardActionPill(
                     icon = Icons.Default.DeleteOutline,
-                    label = "حذف",
+                    label = tr("حذف", "Delete"),
                     tint = DiwaniRed,
                     onClick = onSoftDelete,
                     modifier = Modifier.weight(1f).testTag("quick_delete_party_${party.id}")

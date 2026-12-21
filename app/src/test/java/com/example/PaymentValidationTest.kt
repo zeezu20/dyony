@@ -1,6 +1,7 @@
 package com.example
 
 import com.example.utils.PaymentError
+import com.example.utils.parseDecimalInput
 import com.example.utils.validatePaymentInput
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -44,5 +45,15 @@ class PaymentValidationTest {
     fun `malformed numbers are rejected without crashing`() {
         assertEquals(PaymentError.INVALID, validatePaymentInput("1.2.3", 300.0).error)
         assertEquals(PaymentError.INVALID, validatePaymentInput("abc", 300.0).error)
+    }
+
+    @Test
+    fun `decimal input parser accepts arabic digits and separators`() {
+        assertEquals(1500.5, parseDecimalInput("١٬٥٠٠٫٥")!!, 0.0)
+        assertEquals(1234.0, parseDecimalInput("1,234")!!, 0.0)
+        assertEquals(250.0, parseDecimalInput(" 250 ")!!, 0.0)
+        assertEquals(null, parseDecimalInput("abc"))
+        assertEquals(null, parseDecimalInput(""))
+        assertEquals(null, parseDecimalInput("1.2.3"))
     }
 }

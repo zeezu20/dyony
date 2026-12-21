@@ -15,6 +15,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Notes
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -37,8 +38,12 @@ import com.example.ui.theme.DiwaniRed
 import com.example.ui.theme.DiwaniSizes
 import com.example.ui.theme.DiwaniSpacing
 import com.example.ui.theme.DiwaniTeal
+import com.example.utils.parseDecimalInput
 import com.example.utils.InvoiceData
 import com.example.utils.InvoiceOcrEngine
+import com.example.utils.AppLanguage
+import com.example.utils.LocalAppLanguage
+import com.example.utils.tr
 import java.text.SimpleDateFormat
 import java.util.Locale
 
@@ -71,6 +76,7 @@ fun ScanInvoiceDialog(
     ) -> Unit
 ) {
     val context = LocalContext.current
+    val isArabic = LocalAppLanguage.current == AppLanguage.AR
 
     var customerName by remember { mutableStateOf("") }
     var paidAmountText by remember { mutableStateOf("") }
@@ -94,7 +100,7 @@ fun ScanInvoiceDialog(
                 if (!scannedData.note.isNullOrBlank()) append(scannedData.note)
                 if (!scannedData.receiptNo.isNullOrBlank()) {
                     if (isNotEmpty()) append(" | ")
-                    append("وصل رقم: ${scannedData.receiptNo}")
+                    if (isArabic) append("وصل رقم: ${scannedData.receiptNo}") else append("Receipt no: ${scannedData.receiptNo}")
                 }
             }
             noteStr = autoNote
@@ -176,7 +182,7 @@ fun ScanInvoiceDialog(
                         InfoCard(
                             icon = Icons.Default.Verified,
                             color = DiwaniGold,
-                            text = "تشير البيانات إلى أن الفاتورة مدفوعة بالكامل (المتبقي 0). إذا أردت تسجيل مبلغ كدين، أدخله في حقل (المتبقي المستحق)."
+                            text = tr("تشير البيانات إلى أن الفاتورة مدفوعة بالكامل (المتبقي 0). إذا أردت تسجيل مبلغ كدين، أدخله في حقل (المتبقي المستحق).", "The data shows the invoice is fully paid (remaining 0). To record an amount as a debt, enter it in the Amount due field.")
                         )
                     }
 
@@ -188,11 +194,11 @@ fun ScanInvoiceDialog(
                         )
                     }
 
-                    FieldSection(title = "بيانات العميل") {
+                    FieldSection(title = tr("بيانات العميل", "Customer details")) {
                         OutlinedTextField(
                             value = customerName,
                             onValueChange = { customerName = it },
-                            label = { Text("اسم العميل / الجهة *") },
+                            label = { Text(tr("اسم العميل / الجهة *", "Customer / party name *")) },
                             leadingIcon = { Icon(Icons.Default.Person, contentDescription = null) },
                             singleLine = true,
                             modifier = Modifier
@@ -205,24 +211,24 @@ fun ScanInvoiceDialog(
                             FilterChip(
                                 selected = currency == "USD",
                                 onClick = { currency = "USD" },
-                                label = { Text("دولار ($)") },
+                                label = { Text(tr("دولار ($)", "US Dollar ($)")) },
                                 modifier = Modifier.weight(1f)
                             )
                             FilterChip(
                                 selected = currency == "IQD",
                                 onClick = { currency = "IQD" },
-                                label = { Text("دينار (د.ع)") },
+                                label = { Text(tr("دينار (د.ع)", "Dinar (IQD)")) },
                                 modifier = Modifier.weight(1f)
                             )
                         }
                     }
 
-                    FieldSection(title = "المبالغ") {
+                    FieldSection(title = tr("المبالغ", "Amounts")) {
                         Row(horizontalArrangement = Arrangement.spacedBy(DiwaniSpacing.sm)) {
                             OutlinedTextField(
                                 value = paidAmountText,
                                 onValueChange = { paidAmountText = it },
-                                label = { Text("المدفوع") },
+                                label = { Text(tr("المدفوع", "Paid")) },
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                                 singleLine = true,
                                 modifier = Modifier
@@ -234,7 +240,7 @@ fun ScanInvoiceDialog(
                             OutlinedTextField(
                                 value = balanceDueText,
                                 onValueChange = { balanceDueText = it },
-                                label = { Text("المتبقي المستحق *") },
+                                label = { Text(tr("المتبقي المستحق *", "Amount due *")) },
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                                 singleLine = true,
                                 modifier = Modifier
@@ -247,7 +253,7 @@ fun ScanInvoiceDialog(
                         OutlinedTextField(
                             value = totalAmountText,
                             onValueChange = { totalAmountText = it },
-                            label = { Text("الإجمالي الكلي") },
+                            label = { Text(tr("الإجمالي الكلي", "Grand total")) },
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                             singleLine = true,
                             modifier = Modifier
@@ -259,12 +265,12 @@ fun ScanInvoiceDialog(
                         NetDebtPill(amount = computedRemainingDebt, currency = currency)
                     }
 
-                    FieldSection(title = "التاريخ والمرجع") {
+                    FieldSection(title = tr("التاريخ والمرجع", "Date and reference")) {
                         Row(horizontalArrangement = Arrangement.spacedBy(DiwaniSpacing.sm)) {
                             OutlinedTextField(
                                 value = dateStr,
                                 onValueChange = { dateStr = it },
-                                label = { Text("التاريخ") },
+                                label = { Text(tr("التاريخ", "Date")) },
                                 singleLine = true,
                                 modifier = Modifier
                                     .weight(1f)
@@ -275,7 +281,7 @@ fun ScanInvoiceDialog(
                             OutlinedTextField(
                                 value = monthStr,
                                 onValueChange = { monthStr = it },
-                                label = { Text("الشهر") },
+                                label = { Text(tr("الشهر", "Month")) },
                                 singleLine = true,
                                 modifier = Modifier
                                     .weight(1f)
@@ -287,8 +293,8 @@ fun ScanInvoiceDialog(
                         OutlinedTextField(
                             value = noteStr,
                             onValueChange = { noteStr = it },
-                            label = { Text("ملاحظات / البيان") },
-                            leadingIcon = { Icon(Icons.Default.Notes, contentDescription = null) },
+                            label = { Text(tr("ملاحظات / البيان", "Notes / description")) },
+                            leadingIcon = { Icon(Icons.AutoMirrored.Filled.Notes, contentDescription = null) },
                             maxLines = 3,
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -314,7 +320,7 @@ fun ScanInvoiceDialog(
                         enabled = !isScanning,
                         modifier = Modifier.heightIn(min = DiwaniSizes.touchTarget)
                     ) {
-                        Text("إلغاء")
+                        Text(tr("إلغاء", "Cancel"))
                     }
 
                     Spacer(Modifier.weight(1f))
@@ -323,13 +329,13 @@ fun ScanInvoiceDialog(
                         onClick = {
                             val cleanName = customerName.trim()
                             if (cleanName.isEmpty()) {
-                                Toast.makeText(context, "يرجى إدخال اسم العميل", Toast.LENGTH_SHORT).show()
+                                Toast.makeText(context, if (isArabic) "يرجى إدخال اسم العميل" else "Please enter the customer name", Toast.LENGTH_SHORT).show()
                                 return@Button
                             }
                             if (computedRemainingDebt <= 0.0) {
                                 Toast.makeText(
                                     context,
-                                    "يرجى إدخال مبلغ متبقي مستحق أكبر من صفر لحفظه كدين",
+                                    if (isArabic) "يرجى إدخال مبلغ متبقي مستحق أكبر من صفر لحفظه كدين" else "Enter an amount due greater than zero to save it as a debt",
                                     Toast.LENGTH_SHORT
                                 ).show()
                                 return@Button
@@ -340,11 +346,11 @@ fun ScanInvoiceDialog(
                                 if (noteStr.isNotBlank()) append(noteStr.trim())
                                 if (monthStr.isNotBlank()) {
                                     if (isNotEmpty()) append(" • ")
-                                    append("الشهر: ${monthStr.trim()}")
+                                    if (isArabic) append("الشهر: ${monthStr.trim()}") else append("Month: ${monthStr.trim()}")
                                 }
                                 if (paidVal > 0) {
                                     if (isNotEmpty()) append(" • ")
-                                    append("المدفوع مسبقاً: ${formatNum(paidVal)}")
+                                    if (isArabic) append("المدفوع مسبقاً: ${formatNum(paidVal)}") else append("Previously paid: ${formatNum(paidVal)}")
                                 }
                             }
 
@@ -378,7 +384,7 @@ fun ScanInvoiceDialog(
                     ) {
                         Icon(Icons.Default.Save, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(DiwaniSpacing.sm))
-                        Text("حفظ كدين")
+                        Text(tr("حفظ كدين", "Save as debt"))
                     }
                 }
             }
@@ -418,7 +424,7 @@ private fun ScanDialogHeader(onClose: () -> Unit, enabled: Boolean) {
         }
         Column(modifier = Modifier.weight(1f)) {
             Text(
-                text = "مسح فاتورة / إيصال",
+                text = tr("مسح فاتورة / إيصال", "Scan invoice / receipt"),
                 fontWeight = FontWeight.Bold,
                 fontSize = 18.sp,
                 color = MaterialTheme.colorScheme.onSurface
@@ -434,7 +440,7 @@ private fun ScanDialogHeader(onClose: () -> Unit, enabled: Boolean) {
                     modifier = Modifier.size(13.dp)
                 )
                 Text(
-                    text = "قراءة محلية على جهازك • بدون إنترنت",
+                    text = tr("قراءة محلية على جهازك • بدون إنترنت", "Read locally on your device • offline"),
                     fontSize = 11.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
@@ -443,7 +449,7 @@ private fun ScanDialogHeader(onClose: () -> Unit, enabled: Boolean) {
             }
         }
         IconButton(onClick = onClose, enabled = enabled) {
-            Icon(Icons.Default.Close, contentDescription = "إغلاق")
+            Icon(Icons.Default.Close, contentDescription = tr("إغلاق", "Close"))
         }
     }
 }
@@ -451,9 +457,9 @@ private fun ScanDialogHeader(onClose: () -> Unit, enabled: Boolean) {
 @Composable
 private fun ScanSourceButton(isScanning: Boolean, hasResult: Boolean, onClick: () -> Unit) {
     val label = when {
-        isScanning -> "جاري قراءة الفاتورة..."
-        hasResult -> "اختيار صورة أخرى"
-        else -> "اختيار صورة الفاتورة"
+        isScanning -> tr("جاري قراءة الفاتورة...", "Reading the invoice...")
+        hasResult -> tr("اختيار صورة أخرى", "Choose another image")
+        else -> tr("اختيار صورة الفاتورة", "Choose invoice image")
     }
     Button(
         onClick = onClick,
@@ -487,7 +493,7 @@ private fun ScanningProgress(progress: InvoiceOcrEngine.Progress?) {
                     strokeWidth = 2.dp
                 )
                 Text(
-                    text = progress?.message ?: "جاري قراءة الفاتورة...",
+                    text = progress?.message ?: tr("جاري قراءة الفاتورة...", "Reading the invoice..."),
                     fontSize = 13.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onSurface
@@ -566,7 +572,7 @@ private fun ResultHintCard(
             Row(horizontalArrangement = Arrangement.spacedBy(DiwaniSpacing.sm), verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Default.CheckCircle, contentDescription = null, tint = DiwaniTeal, modifier = Modifier.size(18.dp))
                 Text(
-                    text = "تمت القراءة — راجع البيانات قبل الحفظ",
+                    text = tr("تمت القراءة — راجع البيانات قبل الحفظ", "Read successfully — review the data before saving"),
                     fontSize = 12.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onSurface
@@ -579,7 +585,7 @@ private fun ResultHintCard(
                     modifier = Modifier.heightIn(min = 36.dp)
                 ) {
                     Text(
-                        text = if (showRawText) "إخفاء النص المقروء" else "عرض النص المقروء",
+                        text = if (showRawText) tr("إخفاء النص المقروء", "Hide extracted text") else tr("عرض النص المقروء", "Show extracted text"),
                         fontSize = 12.sp,
                         color = DiwaniTeal
                     )
@@ -634,7 +640,7 @@ private fun NetDebtPill(amount: Double, currency: String) {
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = "صافي الدين الذي سيتم تسجيله",
+                text = tr("صافي الدين الذي سيتم تسجيله", "Net debt to be recorded"),
                 fontSize = 12.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.weight(1f)
@@ -653,13 +659,7 @@ private fun formatNum(value: Double): String {
     return if (value % 1.0 == 0.0) value.toLong().toString() else value.toString()
 }
 
-private fun parseLocaleNumber(raw: String): Double {
-    val cleaned = raw.trim()
-        .replace("\u066B", ".")
-        .replace("\u066C", ",")
-        .replace(",", "")
-    return cleaned.toDoubleOrNull() ?: 0.0
-}
+private fun parseLocaleNumber(raw: String): Double = parseDecimalInput(raw) ?: 0.0
 
 private fun parseInvoiceDate(raw: String): Long? {
     val clean = raw.trim()

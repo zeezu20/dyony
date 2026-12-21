@@ -2,7 +2,6 @@ package com.example
 
 import android.app.Application
 import android.content.Context
-import android.net.Uri
 import android.os.Looper
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -12,8 +11,6 @@ import com.example.data.*
 import com.example.ui.MainScreen
 import com.example.ui.MainViewModel
 import com.example.ui.Screen
-import com.example.utils.AttachmentStore
-import com.example.utils.BackupArchive
 import com.example.utils.PdfExportHelper
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
@@ -179,90 +176,6 @@ class NewFeaturesTest {
             attempts++
         }
         assertEquals("المالك", vm.currentRecorderName())
-    }
-
-    @Test
-    fun `json v4 and db3 export import preserve team recordedBy shareCode and trash state`(): Unit = runBlocking {
-        val mId = repo.insertTeamMember(
-            TeamMember(name = "كادر المبيعات", email = "sales@test.com", role = "member", isActive = true)
-        ).toInt()
-        assertTrue(mId > 0)
-
-        val pActive = repo.insertParty(
-            Party(name = "سالم جاسم", phone = "07712345678", preferredCurrency = "USD", shareCode = "SLM9988")
-        ).toInt()
-        val pDeleted = repo.insertParty(
-            Party(name = "محذوف سابقاً", phone = "07799998888", shareCode = "DEL1122", isDeleted = true, deletedAt = 1700000000000L)
-        ).toInt()
-        val dActive = repo.insertDebt(
-            Debt(partyId = pActive, type = "credit", amount = 450.0, currency = "USD", recordedBy = "كادر المبيعات")
-        ).toInt()
-        repo.insertDebt(
-            Debt(partyId = pDeleted, type = "credit", amount = 90.0, currency = "USD", recordedBy = "المالك", isDeleted = true, deletedAt = 1700000000000L)
-        )
-        repo.insertPayment(Payment(debtId = dActive, amount = 50.0, recordedBy = "كادر المبيعات"))
-
-        // JSON v4 round-trip
-        val json = repo.exportBackupJson()
-        val jsonImported = repo.importBackupJson(json, "replace") { _, _ -> }
-        assertTrue(jsonImported)
-        assertEquals("SLM9988", repo.parties.first().single().shareCode)
-        assertEquals("كادر المبيعات", repo.debts.first().single().recordedBy)
-        assertEquals("كادر المبيعات", repo.payments.first().single().recordedBy)
-        assertEquals(1, repo.deletedParties.first().size)
-        assertEquals(1, repo.deletedDebts.first().size)
-        assertEquals(1, repo.teamMembers.first().size)
-
-        // 1.098: full ZIP archive round-trip (JSON + attachment images) replaces the removed .db3 flow
-        val attName = com.example.utils.AttachmentStore.saveBytes(
-            app,
-            "debt_test_receipt.jpg",
-            byteArrayOf(1, 2, 3, 4, 5, 6, 7, 8)
-        )
-        assertNotNull(attName)
-        val zipBytes = repo.exportBackupZipBytes(app)
-        assertNotNull(zipBytes)
-        val preview = repo.parseBackupZipPreview(zipBytes!!)
-        assertNotNull(preview)
-        assertTrue(preview!!.partiesCount >= 1)
-        assertEquals(1, preview.attachmentsCount)
-        val zipImported = repo.importBackupZip(app, zipBytes, "replace") { _, _ -> }
-        assertTrue(zipImported)
-        assertEquals("SLM9988", repo.parties.first().single().shareCode)
-        assertEquals("كادر المبيعات", repo.debts.first().single().recordedBy)
-        assertEquals(1, repo.deletedParties.first().size)
-        assertEquals(1, repo.deletedDebts.first().size)
-        assertEquals(1, repo.teamMembers.first().size)
-        val restoredAtt = com.example.utils.AttachmentStore.resolve(app, "debt_test_receipt.jpg")
-        assertNotNull(restoredAtt)
-        assertEquals(8L, restoredAtt!!.length())
-    }
-
-    @Test
-    fun `json v5 preserves partyType phone E164 and attachment paths`(): Unit = runBlocking {
-        val pid = repo.insertParty(
-            Party(name = "مورد الأجهزة", phone = "07701234567", partyType = "supplier")
-        ).toInt()
-        val did = repo.insertDebt(
-            Debt(
-                partyId = pid,
-                type = "debit",
-                amount = 200.0,
-                currency = "USD",
-                attachmentPath = "debt_${pid}_1.jpg"
-            )
-        ).toInt()
-        repo.insertPayment(Payment(debtId = did, amount = 50.0, attachmentPath = "payment_1.jpg"))
-
-        val json = repo.exportBackupJson()
-        assertTrue(json.contains("\"schemaVersion\": 5") || json.contains("\"schemaVersion\":5"))
-        assertTrue(repo.importBackupJson(json, "replace") { _, _ -> })
-
-        val party = repo.parties.first().single()
-        assertEquals("supplier", party.partyType)
-        assertEquals("+9647701234567", party.phone)
-        assertEquals("debt_${pid}_1.jpg", repo.debts.first().single().attachmentPath)
-        assertEquals("payment_1.jpg", repo.payments.first().single().attachmentPath)
     }
 
     @Test
@@ -516,38 +429,6 @@ class NewFeaturesTest {
             }
         }
         assertTrue(runBlocking(kotlinx.coroutines.Dispatchers.IO) { vm.repository.parties.first().isEmpty() })
-    }
-
-    @Test
-    fun `zip backup import streams attachments and corrupt archive returns null safely`(): Unit = runBlocking {
-        val pid = repo.insertParty(Party(name = "زبون ZIP", phone = "07701230000", partyType = "supplier")).toInt()
-        repo.insertDebt(
-            Debt(partyId = pid, type = "credit", amount = 90.0, currency = "USD", attachmentPath = "receipt_zip.jpg")
-        )
-        val json = repo.exportBackupJson()
-        val attachmentBytes = ByteArray(4096) { (it % 251).toByte() }
-        val zip = BackupArchive.buildZip(
-            listOf(
-                BackupArchive.BACKUP_JSON_ENTRY to json.toByteArray(Charsets.UTF_8),
-                BackupArchive.ATTACHMENTS_PREFIX + "receipt_zip.jpg" to attachmentBytes
-            )
-        )
-        val preview = repo.parseBackupZipPreview(zip)
-        assertNotNull(preview)
-        assertEquals(1, preview!!.attachmentsCount)
-        assertTrue(repo.importBackupZip(app, zip, "replace") { _, _ -> })
-        assertEquals("زبون ZIP", repo.parties.first().single().name)
-        val restored = AttachmentStore.readBytes(app, "receipt_zip.jpg")
-        assertNotNull(restored)
-        assertArrayEquals(attachmentBytes, restored)
-        AttachmentStore.delete(app, "receipt_zip.jpg")
-
-        // Corrupt / truncated archive must not throw.
-        assertNull(repo.parseBackupZipPreview(byteArrayOf(0x50, 0x4B, 0x03, 0x04, 0x00)))
-        assertFalse(repo.importBackupZip(app, byteArrayOf(0x50, 0x4B, 0x03, 0x04, 0x00), "merge") { _, _ -> })
-        // Malformed JSON import must fail cleanly and leave existing data intact.
-        assertFalse(repo.importBackupJson("{not valid json", "merge") { _, _ -> })
-        assertEquals("زبون ZIP", repo.parties.first().single().name)
     }
 
 }

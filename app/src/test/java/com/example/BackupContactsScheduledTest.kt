@@ -3,8 +3,6 @@ package com.example
 import com.example.data.Debt
 import com.example.data.Party
 import com.example.data.Payment
-import com.example.utils.BackupArchive
-import com.example.utils.BackupFormats
 import com.example.utils.ContactImporter
 import com.example.utils.ScheduledReminderPlanner
 import org.junit.Assert.*
@@ -16,43 +14,6 @@ class BackupContactsScheduledTest {
 
     private val day = TimeUnit.DAYS.toMillis(1)
     private val now = 1_800_000_000_000L
-
-    @Test
-    fun `backup formats parse arabic digits thousands separators and accounting negatives`() {
-        assertEquals(1250.75, BackupFormats.parseNumber("١٬٢٥٠٫٧٥")!!, 0.001)
-        assertEquals(1500.0, BackupFormats.parseNumber("1,500.00")!!, 0.001)
-        assertEquals(-42.5, BackupFormats.parseNumber("(42.5)")!!, 0.001)
-        assertEquals(300.0, BackupFormats.parseNumber(" 300 د.ع ")!!, 0.001)
-        assertNull(BackupFormats.parseNumber(""))
-        assertNull(BackupFormats.parseNumber("abc"))
-    }
-
-    @Test
-    fun `backup formats parse iso dates and excel serial dates`() {
-        val iso = BackupFormats.parseDateMillis("2026-07-29")
-        assertNotNull(iso)
-        val cal = Calendar.getInstance().apply { timeInMillis = iso!! }
-        assertEquals(2026, cal.get(Calendar.YEAR))
-        val excel = BackupFormats.parseDateMillis("46232")
-        assertNotNull(excel)
-        assertTrue(excel!! > 1_700_000_000_000L)
-        assertNull(BackupFormats.parseDateMillis("not a date"))
-    }
-
-    @Test
-    fun `backup archive roundtrips json and attachment entries`() {
-        val zip = BackupArchive.buildZip(
-            listOf(
-                BackupArchive.BACKUP_JSON_ENTRY to "{\"parties\":[]}".toByteArray(),
-                BackupArchive.ATTACHMENTS_PREFIX + "receipt.jpg" to byteArrayOf(1, 2, 3)
-            )
-        )
-        assertTrue(BackupFormats.isZip(zip))
-        val entries = BackupArchive.readZip(zip)
-        assertNotNull(entries)
-        assertArrayEquals(byteArrayOf(1, 2, 3), entries!![BackupArchive.ATTACHMENTS_PREFIX + "receipt.jpg"])
-        assertEquals("{\"parties\":[]}", String(entries[BackupArchive.BACKUP_JSON_ENTRY]!!))
-    }
 
     @Test
     fun `contacts normalize dedupe iraqi numbers and skip existing phones`() {

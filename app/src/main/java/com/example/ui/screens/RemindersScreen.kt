@@ -8,7 +8,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Chat
+import androidx.compose.material.icons.automirrored.filled.Chat
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -31,6 +31,7 @@ import com.example.utils.ReminderPicker
 import com.example.utils.ReminderTarget
 import com.example.utils.WhatsAppHelper
 import com.example.utils.WhatsAppLauncher
+import com.example.utils.tr
 
 /**
  * Bulk WhatsApp reminders for customers who still owe us money:
@@ -77,17 +78,17 @@ fun RemindersScreen(
                     onClick = onBack,
                     modifier = Modifier.size(DiwaniSizes.touchTarget)
                 ) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "رجوع")
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = tr("رجوع", "Back"))
                 }
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "تذكيرات واتساب",
+                        text = tr("تذكيرات واتساب", "WhatsApp reminders"),
                         fontSize = 18.sp,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
-                        text = "${targets.size} عميل عليهم رصيد مستحق • مرتّبون حسب الأعلى رصيداً",
+                        text = tr("${targets.size} عميل عليهم رصيد مستحق • مرتّبون حسب الأعلى رصيداً", "${targets.size} customers owe • sorted by highest balance"),
                         fontSize = 11.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
@@ -111,13 +112,13 @@ fun RemindersScreen(
                         modifier = Modifier.size(56.dp)
                     )
                     Text(
-                        "لا توجد مبالغ مستحقة حالياً",
+                        tr("لا توجد مبالغ مستحقة حالياً", "No amounts due right now"),
                         fontWeight = FontWeight.Bold,
                         fontSize = 16.sp,
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
-                        "ستظهر هنا قائمة الأشخاص الذين لديهم ديون «لنا» غير مسددة بالكامل.",
+                        tr("ستظهر هنا قائمة الأشخاص الذين لديهم ديون «لنا» غير مسددة بالكامل.", "People with fully unpaid «owed to us» debts will appear here."),
                         fontSize = 12.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -136,13 +137,13 @@ fun RemindersScreen(
                         onClick = {
                             selectedIds = if (allSelected) emptySet() else targets.map { it.party.id }.toSet()
                         },
-                        label = { Text(if (allSelected) "إلغاء تحديد الكل" else "تحديد الكل") },
+                        label = { Text(if (allSelected) tr("إلغاء تحديد الكل", "Clear all") else tr("تحديد الكل", "Select all")) },
                         modifier = Modifier
                             .heightIn(min = DiwaniSizes.touchTarget)
                             .testTag("reminders_select_all")
                     )
                     Text(
-                        text = "المحدد: ${selectedIds.size} • تم الفتح: ${sentIds.size}",
+                        text = tr("المحدد: ${selectedIds.size} • تم الفتح: ${sentIds.size}", "Selected: ${selectedIds.size} • Opened: ${sentIds.size}"),
                         fontSize = 12.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -222,12 +223,12 @@ fun RemindersScreen(
                             )
                             Spacer(Modifier.width(DiwaniSpacing.sm))
                             Text(
-                                if (selectedPending.isNotEmpty()) "إرسال عبر واتساب (${selectedPending.size} متبقي)"
-                                else "حدّد عملاء ثم أرسل التذكير"
+                                if (selectedPending.isNotEmpty()) tr("إرسال عبر واتساب (${selectedPending.size} متبقي)", "Send via WhatsApp (${selectedPending.size} left)")
+                                else tr("حدّد عملاء ثم أرسل التذكير", "Select customers then send reminders")
                             )
                         }
                         Text(
-                            text = "سيفتح واتساب لكل عميل برسالة جاهزة — ارجع للتطبيق واضغط «إرسال» للعميل التالي.",
+                            text = tr("سيفتح واتساب لكل عميل برسالة جاهزة — ارجع للتطبيق واضغط «إرسال» للعميل التالي.", "WhatsApp opens for each customer with a ready message — return to the app and tap send for the next."),
                             fontSize = 10.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -283,7 +284,7 @@ private fun ReminderRow(
                 )
                 val oldest = target.oldestUnpaidDate
                 val oldestText = if (oldest != null) {
-                    "أقدم دين غير مسدد: ${formatArabicDate(oldest)}" +
+                    tr("أقدم دين غير مسدد: ${formatArabicDate(oldest)}", "Oldest unpaid debt: ${formatArabicDate(oldest)}") +
                         (target.oldestUnpaidCurrency?.let { c ->
                             " • " + formatAmount(target.oldestUnpaidAmount, c)
                         } ?: "")
@@ -296,7 +297,7 @@ private fun ReminderRow(
                     )
                 }
                 Text(
-                    text = if (sent) "✓ تم فتح واتساب" else target.party.phone.ifBlank { "بدون رقم هاتف" },
+                    text = if (sent) tr("✓ تم فتح واتساب", "✓ WhatsApp opened") else target.party.phone.ifBlank { tr("بدون رقم هاتف", "No phone number") },
                     fontSize = 11.sp,
                     color = if (sent) DiwaniTeal else MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -308,8 +309,8 @@ private fun ReminderRow(
                     .testTag("reminder_send_${target.party.id}")
             ) {
                 Icon(
-                    Icons.Default.Chat,
-                    contentDescription = "إرسال تذكير واتساب",
+                    Icons.AutoMirrored.Filled.Chat,
+                    contentDescription = tr("إرسال تذكير واتساب", "Send WhatsApp reminder"),
                     tint = MaterialTheme.colorScheme.primary
                 )
             }

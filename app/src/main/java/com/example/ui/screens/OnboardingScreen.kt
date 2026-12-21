@@ -9,7 +9,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.filled.Message
 import androidx.compose.material.icons.filled.DocumentScanner
 import androidx.compose.material.icons.filled.PersonAdd
-import androidx.compose.material.icons.filled.ReceiptLong
+import androidx.compose.material.icons.automirrored.filled.ReceiptLong
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -23,33 +23,44 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.ui.theme.DiwaniSizes
 import com.example.ui.theme.DiwaniSpacing
+import com.example.utils.tr
 
 private data class OnboardingSlide(
     val title: String,
     val description: String,
-    val icon: ImageVector
+    val icon: ImageVector,
+    val titleEn: String,
+    val descriptionEn: String
 )
 
 private val onboardingSlides = listOf(
     OnboardingSlide(
         title = "أضف شخصاً",
         description = "سجّل العملاء والموردين مع أرقام هواتفهم، أو استوردهم مباشرة من جهات الاتصال على جهازك.",
-        icon = Icons.Default.PersonAdd
+        icon = Icons.Default.PersonAdd,
+        titleEn = "Add a person",
+        descriptionEn = "Save customers and suppliers with their phone numbers, or import them straight from your device contacts."
     ),
     OnboardingSlide(
         title = "سجّل ديناً أو دفعة",
         description = "أضف الديون بالدولار أو الدينار العراقي، وسجّل الدفعات وتابع المتبقي والتقادم بسهولة.",
-        icon = Icons.Default.ReceiptLong
+        icon = Icons.AutoMirrored.Filled.ReceiptLong,
+        titleEn = "Record a debt or payment",
+        descriptionEn = "Add debts in USD or Iraqi Dinar, record payments, and track balances and overdue amounts easily."
     ),
     OnboardingSlide(
         title = "امسح فاتورة بدون إنترنت",
         description = "صوّر الفاتورة أو اخترها من المعرض لقراءة بياناتها محلياً على الجهاز، مع إمكانية إرفاق صور الإيصالات.",
-        icon = Icons.Default.DocumentScanner
+        icon = Icons.Default.DocumentScanner,
+        titleEn = "Scan an invoice offline",
+        descriptionEn = "Photograph an invoice or pick it from your gallery to read its data locally on the device, with receipt image attachments."
     ),
     OnboardingSlide(
         title = "تذكير عبر واتساب",
         description = "أرسل تذكيرات جاهزة عبر واتساب لشخص واحد أو لعدة أشخاص دفعة واحدة، بقالب رسالة قابل للتخصيص.",
-        icon = Icons.AutoMirrored.Filled.Message
+        icon = Icons.AutoMirrored.Filled.Message,
+        titleEn = "WhatsApp reminders",
+        descriptionEn = "Send ready-made WhatsApp reminders to one person or several at once, with a customizable message template."
     )
 )
 
@@ -84,7 +95,7 @@ fun OnboardingScreen(onFinish: () -> Unit) {
                         .heightIn(min = DiwaniSizes.touchTarget)
                         .testTag("onboarding_skip_btn")
                 ) {
-                    Text("تخطي")
+                    Text(tr("تخطي", "Skip"))
                 }
             }
 
@@ -108,7 +119,7 @@ fun OnboardingScreen(onFinish: () -> Unit) {
             Spacer(Modifier.height(DiwaniSpacing.xl))
 
             Text(
-                text = slide.title,
+                text = tr(slide.title, slide.titleEn),
                 fontSize = 24.sp,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onBackground,
@@ -119,7 +130,7 @@ fun OnboardingScreen(onFinish: () -> Unit) {
             Spacer(Modifier.height(DiwaniSpacing.md))
 
             Text(
-                text = slide.description,
+                text = tr(slide.description, slide.descriptionEn),
                 fontSize = 15.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
@@ -162,7 +173,7 @@ fun OnboardingScreen(onFinish: () -> Unit) {
                     ) {
                         Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(DiwaniSpacing.sm))
-                        Text("السابق")
+                        Text(tr("السابق", "Back"))
                     }
                 }
                 if (page < onboardingSlides.lastIndex) {
@@ -173,7 +184,7 @@ fun OnboardingScreen(onFinish: () -> Unit) {
                             .heightIn(min = DiwaniSizes.touchTarget)
                             .testTag("onboarding_next_btn")
                     ) {
-                        Text("التالي")
+                        Text(tr("التالي", "Next"))
                         Spacer(Modifier.width(DiwaniSpacing.sm))
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null, modifier = Modifier.size(18.dp))
                     }
@@ -185,7 +196,7 @@ fun OnboardingScreen(onFinish: () -> Unit) {
                             .heightIn(min = DiwaniSizes.touchTarget)
                             .testTag("onboarding_start_btn")
                     ) {
-                        Text("ابدأ الآن")
+                        Text(tr("ابدأ الآن", "Get started"))
                     }
                 }
             }

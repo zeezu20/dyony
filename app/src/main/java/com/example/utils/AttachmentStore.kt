@@ -7,7 +7,7 @@ import java.io.File
 /**
  * Local-only storage for receipt/invoice images attached to debts and payments.
  * Files live in `filesDir/attachments/<generated-name>.jpg`; the DB stores only
- * the file name so backups and restores are independent of absolute paths.
+ * the file name, independent of absolute paths.
  */
 object AttachmentStore {
 
@@ -41,33 +41,22 @@ object AttachmentStore {
                 dest.outputStream().use { out -> src.copyTo(out) }
             }
             if (dest.exists() && dest.length() > 0) {
+                // Shrink on save (approved plan): max edge 1600 px, JPEG ~70.
+                // OCR reads the picked URI before this copy, so accuracy is
+                // unaffected; failures keep the original bytes.
+                try {
+                    val compressed = AttachmentBackup.compress(dest)
+                    if (compressed != null && compressed.isNotEmpty() && compressed.size < dest.length()) {
+                        dest.outputStream().use { it.write(compressed) }
+                    }
+                } catch (_: Exception) {
+                    // Keep the original image.
+                }
                 name
             } else {
                 dest.delete()
                 null
             }
-        } catch (_: Exception) {
-            null
-        }
-    }
-
-    /** Saves raw bytes (used when restoring a ZIP backup) and returns the stored name. */
-    fun saveBytes(context: Context, name: String, bytes: ByteArray): String? {
-        return try {
-            val base = fileName(name) ?: return null
-            if (bytes.isEmpty()) return null
-            val dest = File(dir(context), base)
-            dest.outputStream().use { it.write(bytes) }
-            if (dest.exists() && dest.length() > 0) base else null
-        } catch (_: Exception) {
-            null
-        }
-    }
-
-    fun readBytes(context: Context, path: String?): ByteArray? {
-        val file = resolve(context, path) ?: return null
-        return try {
-            file.readBytes()
         } catch (_: Exception) {
             null
         }
@@ -81,10 +70,4 @@ object AttachmentStore {
         }
     }
 
-    fun clearAll(context: Context) {
-        try {
-            dir(context).listFiles()?.forEach { it.delete() }
-        } catch (_: Exception) {
-        }
-    }
 }

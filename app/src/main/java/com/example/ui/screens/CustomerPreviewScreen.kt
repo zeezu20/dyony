@@ -17,6 +17,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ReceiptLong
+import androidx.compose.material.icons.automirrored.filled.Chat
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
@@ -37,6 +38,9 @@ import com.example.ui.components.formatAmount
 import com.example.ui.components.formatArabicDate
 import com.example.ui.components.formatFullArabicTimestamp
 import com.example.utils.WhatsAppLauncher
+import com.example.utils.AppLanguage
+import com.example.utils.LocalAppLanguage
+import com.example.utils.tr
 import com.example.ui.theme.DiwaniRed
 import com.example.ui.theme.DiwaniSizes
 import com.example.ui.theme.DiwaniSpacing
@@ -55,6 +59,7 @@ fun CustomerPreviewScreen(
     whatsappTemplate: String = ""
 ) {
     val context = LocalContext.current
+    val isArabic = LocalAppLanguage.current == AppLanguage.AR
     BackHandler { onBack() }
 
     val paymentsByDebt = remember(allPayments) { allPayments.groupBy { it.debtId } }
@@ -102,26 +107,48 @@ fun CustomerPreviewScreen(
         }
     }
 
-    val customerStatementText = remember(party, partyDebts, paymentsByDebt, totals) {
+    val customerStatementText = remember(party, partyDebts, paymentsByDebt, totals, isArabic) {
         buildString {
-            append("بطاقة كشف حساب الزبون — ${party.name}\n")
-            append("الرمز المرجعي: ${party.shareCode}\n")
-            append("-------------------------\n")
-            if (totals.creditTotalUsd > 0) {
-                append("بالدولار ($): إجمالي ${formatAmount(totals.creditTotalUsd, "USD")} | المسدد ${formatAmount(totals.creditPaidUsd, "USD")} | المتبقي ${formatAmount(totals.creditRemUsd, "USD")}\n")
-            }
-            if (totals.creditTotalIqd > 0) {
-                append("بالدينار (د.ع): إجمالي ${formatAmount(totals.creditTotalIqd, "IQD")} | المسدد ${formatAmount(totals.creditPaidIqd, "IQD")} | المتبقي ${formatAmount(totals.creditRemIqd, "IQD")}\n")
-            }
-            append("-------------------------\n")
-            for (d in partyDebts) {
-                val paid = paymentsByDebt[d.id].orEmpty().sumOf { it.amount }
-                val rem = (d.amount - paid).coerceAtLeast(0.0)
-                val lbl = if (d.type == "credit") "إعطاء الدين" else "دين علينا"
-                append("• ${formatArabicDate(d.date)} | $lbl: ${formatAmount(d.amount, d.currency)} | المتبقي: ${formatAmount(rem, d.currency)}")
-                if (!d.recordedBy.isNullOrBlank()) append(" | سجّله: ${d.recordedBy}")
-                if (!d.note.isNullOrBlank()) append(" (${d.note})")
-                append("\n")
+            if (isArabic) {
+                append("بطاقة كشف حساب الزبون — ${party.name}\n")
+                append("الرمز المرجعي: ${party.shareCode}\n")
+                append("-------------------------\n")
+                if (totals.creditTotalUsd > 0) {
+                    append("بالدولار ($): إجمالي ${formatAmount(totals.creditTotalUsd, "USD")} | المسدد ${formatAmount(totals.creditPaidUsd, "USD")} | المتبقي ${formatAmount(totals.creditRemUsd, "USD")}\n")
+                }
+                if (totals.creditTotalIqd > 0) {
+                    append("بالدينار (د.ع): إجمالي ${formatAmount(totals.creditTotalIqd, "IQD")} | المسدد ${formatAmount(totals.creditPaidIqd, "IQD")} | المتبقي ${formatAmount(totals.creditRemIqd, "IQD")}\n")
+                }
+                append("-------------------------\n")
+                for (d in partyDebts) {
+                    val paid = paymentsByDebt[d.id].orEmpty().sumOf { it.amount }
+                    val rem = (d.amount - paid).coerceAtLeast(0.0)
+                    val lbl = if (d.type == "credit") "إعطاء الدين" else "دين علينا"
+                    append("• ${formatArabicDate(d.date)} | $lbl: ${formatAmount(d.amount, d.currency)} | المتبقي: ${formatAmount(rem, d.currency)}")
+                    if (!d.recordedBy.isNullOrBlank()) append(" | سجّله: ${d.recordedBy}")
+                    if (!d.note.isNullOrBlank()) append(" (${d.note})")
+                    append("\n")
+                }
+            } else {
+                append("Customer statement card — ${party.name}\n")
+                append("Reference code: ${party.shareCode}\n")
+                append("-------------------------\n")
+                if (totals.creditTotalUsd > 0) {
+                    append("USD ($): Total ${formatAmount(totals.creditTotalUsd, "USD")} | Paid ${formatAmount(totals.creditPaidUsd, "USD")} | Remaining ${formatAmount(totals.creditRemUsd, "USD")}\n")
+                }
+                if (totals.creditTotalIqd > 0) {
+                    append("IQD: Total ${formatAmount(totals.creditTotalIqd, "IQD")} | Paid ${formatAmount(totals.creditPaidIqd, "IQD")} | Remaining ${formatAmount(totals.creditRemIqd, "IQD")}\n")
+                }
+                append("-------------------------\n")
+                for (d in partyDebts) {
+                    val paid = paymentsByDebt[d.id].orEmpty().sumOf { it.amount }
+                    val rem = (d.amount - paid).coerceAtLeast(0.0)
+                    val lbl = if (d.type == "credit") "Loan given" else "Debt by us"
+                    append("• ${formatArabicDate(d.date)} | $lbl: ${formatAmount(d.amount, d.currency)} | Remaining: ${formatAmount(rem, d.currency)}")
+                    if (!d.recordedBy.isNullOrBlank()) append(" | Recorded by: ${d.recordedBy}")
+                    if (!d.note.isNullOrBlank()) append(" (${d.note})")
+                    append("\n")
+                }
             }
         }
     }
@@ -162,7 +189,7 @@ fun CustomerPreviewScreen(
                             ) {
                                 Icon(
                                     imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                    contentDescription = "رجوع"
+                                    contentDescription = tr("رجوع", "Back")
                                 )
                             }
 
@@ -188,7 +215,7 @@ fun CustomerPreviewScreen(
                                     color = MaterialTheme.colorScheme.onSurface
                                 )
                                 Text(
-                                    text = "عرض ديوني • الرمز: ${party.shareCode}",
+                                    text = tr("عرض ديوني • الرمز: ${party.shareCode}", "Diwani view • Code: ${party.shareCode}"),
                                     fontSize = 13.sp,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -202,7 +229,7 @@ fun CustomerPreviewScreen(
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.Print,
-                                    contentDescription = "طباعة PDF",
+                                    contentDescription = tr("طباعة PDF", "Print PDF"),
                                     tint = MaterialTheme.colorScheme.primary
                                 )
                             }
@@ -221,7 +248,7 @@ fun CustomerPreviewScreen(
                                 verticalArrangement = Arrangement.spacedBy(DiwaniSpacing.xs)
                             ) {
                                 Text(
-                                    text = "إجمالي الديون",
+                                    text = tr("إجمالي الديون", "Total debts"),
                                     fontSize = 13.sp,
                                     fontWeight = FontWeight.SemiBold,
                                     color = MaterialTheme.colorScheme.onSurface
@@ -264,7 +291,7 @@ fun CustomerPreviewScreen(
                                     verticalArrangement = Arrangement.spacedBy(DiwaniSpacing.xs)
                                 ) {
                                     Text(
-                                        text = "المتبقي عليك",
+                                        text = tr("المتبقي عليك", "You still owe"),
                                         fontSize = 12.sp,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
@@ -301,7 +328,7 @@ fun CustomerPreviewScreen(
                                     verticalArrangement = Arrangement.spacedBy(DiwaniSpacing.xs)
                                 ) {
                                     Text(
-                                        text = "المبلغ المسدد",
+                                        text = tr("المبلغ المسدد", "Amount paid"),
                                         fontSize = 12.sp,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
@@ -334,7 +361,7 @@ fun CustomerPreviewScreen(
                                 modifier = Modifier.fillMaxWidth()
                             ) {
                                 Text(
-                                    text = "رصيد لك بذمة التاجر: " + listOfNotNull(
+                                    text = tr("رصيد لك بذمة التاجر: ", "Your credit with the merchant: ") + listOfNotNull(
                                         if (totals.debitRemUsd > 0) formatAmount(totals.debitRemUsd, "USD") else null,
                                         if (totals.debitRemIqd > 0) formatAmount(totals.debitRemIqd, "IQD") else null
                                     ).joinToString(" • "),
@@ -370,8 +397,8 @@ fun CustomerPreviewScreen(
                                         context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
                                     } catch (e: Exception) {
                                         val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                                        clipboard.setPrimaryClip(ClipData.newPlainText("كشف ديوني", customerStatementText))
-                                        Toast.makeText(context, "تم نسخ الكشف للحافظة", Toast.LENGTH_SHORT).show()
+                                        clipboard.setPrimaryClip(ClipData.newPlainText(if (isArabic) "كشف ديوني" else "Diwani statement", customerStatementText))
+                                        Toast.makeText(context, if (isArabic) "تم نسخ الكشف للحافظة" else "Statement copied to clipboard", Toast.LENGTH_SHORT).show()
                                     }
                                 },
                                 colors = ButtonDefaults.buttonColors(containerColor = DiwaniTeal),
@@ -383,7 +410,7 @@ fun CustomerPreviewScreen(
                             ) {
                                 Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(18.dp))
                                 Spacer(Modifier.width(DiwaniSpacing.sm))
-                                Text("واتساب", fontWeight = FontWeight.Bold)
+                                Text(tr("واتساب", "WhatsApp"), fontWeight = FontWeight.Bold)
                             }
 
                             FilledTonalButton(
@@ -396,7 +423,7 @@ fun CustomerPreviewScreen(
                             ) {
                                 Icon(Icons.Default.PictureAsPdf, contentDescription = null, modifier = Modifier.size(18.dp))
                                 Spacer(Modifier.width(DiwaniSpacing.sm))
-                                Text("ملف PDF", fontWeight = FontWeight.Bold)
+                                Text(tr("ملف PDF", "PDF file"), fontWeight = FontWeight.Bold)
                             }
                         }
 
@@ -418,16 +445,16 @@ fun CustomerPreviewScreen(
                                 .testTag("customer_whatsapp_reminder_btn"),
                             shape = MaterialTheme.shapes.small
                         ) {
-                            Icon(Icons.Default.Chat, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Icon(Icons.AutoMirrored.Filled.Chat, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(DiwaniSpacing.sm))
-                            Text("إرسال تذكير واتساب بالرصيد", fontWeight = FontWeight.Bold)
+                            Text(tr("إرسال تذكير واتساب بالرصيد", "Send balance reminder on WhatsApp"), fontWeight = FontWeight.Bold)
                         }
 
                         OutlinedButton(
                             onClick = {
                                 val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                                clipboard.setPrimaryClip(ClipData.newPlainText("كشف حساب", customerStatementText))
-                                Toast.makeText(context, "تم نسخ تفاصيل الكشف للحافظة", Toast.LENGTH_SHORT).show()
+                                clipboard.setPrimaryClip(ClipData.newPlainText(if (isArabic) "كشف حساب" else "Statement", customerStatementText))
+                                Toast.makeText(context, if (isArabic) "تم نسخ تفاصيل الكشف للحافظة" else "Statement details copied to clipboard", Toast.LENGTH_SHORT).show()
                             },
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -437,7 +464,7 @@ fun CustomerPreviewScreen(
                         ) {
                             Icon(Icons.Default.ContentCopy, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(DiwaniSpacing.sm))
-                            Text("نسخ ملخص الكشف")
+                            Text(tr("نسخ ملخص الكشف", "Copy statement summary"))
                         }
                     }
                 }
@@ -454,7 +481,7 @@ fun CustomerPreviewScreen(
                         tint = MaterialTheme.colorScheme.primary
                     )
                     Text(
-                        text = "تفاصيل الديون (${partyDebts.size})",
+                        text = tr("تفاصيل الديون (${partyDebts.size})", "Debt details (${partyDebts.size})"),
                         fontSize = 16.sp,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onBackground
@@ -487,7 +514,7 @@ fun CustomerPreviewScreen(
                                 border = BorderStroke(DiwaniSizes.borderWidth, (if (isCredit) DiwaniTeal else DiwaniRed).copy(alpha = 0.3f))
                             ) {
                                 Text(
-                                    text = if (isCredit) "↑ إعطاء الدين" else "↓ دين علينا",
+                                    text = tr(if (isCredit) "↑ إعطاء الدين" else "↓ دين علينا", if (isCredit) "↑ Loan given" else "↓ Debt by us"),
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = if (isCredit) DiwaniTeal else DiwaniRed,
@@ -507,12 +534,12 @@ fun CustomerPreviewScreen(
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
                             Text(
-                                text = "التاريخ: ${formatArabicDate(debt.date)}",
+                                text = tr("التاريخ: ${formatArabicDate(debt.date)}", "Date: ${formatArabicDate(debt.date)}"),
                                 fontSize = 12.sp,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                             Text(
-                                text = if (rem > 0) "المتبقي: ${formatAmount(rem, debt.currency)}" else "مسدد بالكامل ✓",
+                                text = if (rem > 0) tr("المتبقي: ${formatAmount(rem, debt.currency)}", "Remaining: ${formatAmount(rem, debt.currency)}") else tr("مسدد بالكامل ✓", "Fully paid ✓"),
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = if (rem > 0) (if (isCredit) DiwaniTeal else DiwaniRed) else DiwaniTeal
@@ -520,7 +547,7 @@ fun CustomerPreviewScreen(
                         }
 
                         Text(
-                            text = "أضيفت بتاريخ: ${formatFullArabicTimestamp(debt.date)}",
+                            text = tr("أضيفت بتاريخ: ${formatFullArabicTimestamp(debt.date)}", "Added on: ${formatFullArabicTimestamp(debt.date)}"),
                             fontSize = 11.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -542,7 +569,7 @@ fun CustomerPreviewScreen(
                                         tint = MaterialTheme.colorScheme.primary
                                     )
                                     Text(
-                                        text = "سجّله: ${debt.recordedBy}",
+                                        text = tr("سجّله: ${debt.recordedBy}", "Recorded by: ${debt.recordedBy}"),
                                         fontSize = 11.sp,
                                         fontWeight = FontWeight.SemiBold,
                                         color = MaterialTheme.colorScheme.primary
@@ -558,7 +585,7 @@ fun CustomerPreviewScreen(
                                 modifier = Modifier.fillMaxWidth()
                             ) {
                                 Text(
-                                    text = "ملاحظة: ${debt.note}",
+                                    text = tr("ملاحظة: ${debt.note}", "Note: ${debt.note}"),
                                     fontSize = 13.sp,
                                     color = MaterialTheme.colorScheme.onSurface,
                                     modifier = Modifier.padding(DiwaniSpacing.md)
@@ -587,7 +614,7 @@ fun CustomerPreviewScreen(
                             tint = MaterialTheme.colorScheme.primary
                         )
                         Text(
-                            text = "هذه بياناتك الشخصية للديون محدثة لحظة بلحظة من قِبل التاجر",
+                            text = tr("هذه بياناتك الشخصية للديون محدثة لحظة بلحظة من قِبل التاجر", "Your personal debt details, updated in real time by the merchant"),
                             fontSize = 12.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.onSurface

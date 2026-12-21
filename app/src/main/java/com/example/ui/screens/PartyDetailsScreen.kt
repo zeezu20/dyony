@@ -23,6 +23,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.Chat
 import androidx.compose.material.icons.automirrored.filled.Message
 import androidx.compose.material.icons.automirrored.filled.TrendingDown
 import androidx.compose.material.icons.automirrored.filled.TrendingUp
@@ -51,7 +52,10 @@ import com.example.ui.components.formatArabicDate
 import com.example.ui.components.formatFullArabicTimestamp
 import com.example.ui.theme.*
 import com.example.utils.PaymentError
+import com.example.utils.AppLanguage
+import com.example.utils.LocalAppLanguage
 import com.example.utils.WhatsAppLauncher
+import com.example.utils.tr
 import com.example.utils.validatePaymentInput
 import java.net.URLEncoder
 import java.util.concurrent.TimeUnit
@@ -80,6 +84,7 @@ fun PartyDetailsScreen(
     whatsappTemplate: String = ""
 ) {
     val context = LocalContext.current
+    val isArabic = LocalAppLanguage.current == AppLanguage.AR
     BackHandler { onBack() }
 
     val paymentsByDebt = remember(allPayments) { allPayments.groupBy { it.debtId } }
@@ -136,28 +141,28 @@ fun PartyDetailsScreen(
 
     fun shareTextStatement() {
         val sb = StringBuilder()
-        sb.append("كشف حساب: ${party.name}\n")
-        if (party.phone.isNotBlank()) sb.append("الهاتف: ${party.phone}\n")
-        sb.append("الرمز المرجعي: ${party.shareCode}\n")
+        sb.append(if (isArabic) "كشف حساب: ${party.name}\n" else "Account statement: ${party.name}\n")
+        if (party.phone.isNotBlank()) sb.append(if (isArabic) "الهاتف: ${party.phone}\n" else "Phone: ${party.phone}\n")
+        sb.append(if (isArabic) "الرمز المرجعي: ${party.shareCode}\n" else "Reference code: ${party.shareCode}\n")
         sb.append("----------------------------\n")
         for (d in partyDebts) {
             val paid = paymentsByDebt[d.id].orEmpty().sumOf { it.amount }
             val rem = (d.amount - paid).coerceAtLeast(0.0)
-            val typeLabel = if (d.type == "credit") "لنا عليه" else "له علينا"
+            val typeLabel = if (d.type == "credit") (if (isArabic) "لنا عليه" else "Owed to us") else (if (isArabic) "له علينا" else "Owed by us")
             sb.append("• ${formatArabicDate(d.date)} | $typeLabel: ${formatAmount(d.amount, d.currency)}")
-            sb.append(" | المدفوع: ${formatAmount(paid, d.currency)}")
-            sb.append(" | المتبقي: ${formatAmount(rem, d.currency)}")
-            if (!d.recordedBy.isNullOrBlank()) sb.append(" | سجّله: ${d.recordedBy}")
+            sb.append(if (isArabic) " | المدفوع: ${formatAmount(paid, d.currency)}" else " | Paid: ${formatAmount(paid, d.currency)}")
+            sb.append(if (isArabic) " | المتبقي: ${formatAmount(rem, d.currency)}" else " | Remaining: ${formatAmount(rem, d.currency)}")
+            if (!d.recordedBy.isNullOrBlank()) sb.append(if (isArabic) " | سجّله: ${d.recordedBy}" else " | Recorded by: ${d.recordedBy}")
             if (!d.note.isNullOrBlank()) sb.append(" (${d.note})")
             sb.append("\n")
         }
         sb.append("----------------------------\n")
         if (ledgerStats.netUsd != 0.0) {
-            val lbl = if (ledgerStats.netUsd > 0) "صافي لنا بالدولار" else "صافي علينا بالدولار"
+            val lbl = if (ledgerStats.netUsd > 0) (if (isArabic) "صافي لنا بالدولار" else "Net to us (USD)") else (if (isArabic) "صافي علينا بالدولار" else "Net by us (USD)")
             sb.append("$lbl: ${formatAmount(kotlin.math.abs(ledgerStats.netUsd), "USD")}\n")
         }
         if (ledgerStats.netIqd != 0.0) {
-            val lbl = if (ledgerStats.netIqd > 0) "صافي لنا بالدينار" else "صافي علينا بالدينار"
+            val lbl = if (ledgerStats.netIqd > 0) (if (isArabic) "صافي لنا بالدينار" else "Net to us (IQD)") else (if (isArabic) "صافي علينا بالدينار" else "Net by us (IQD)")
             sb.append("$lbl: ${formatAmount(kotlin.math.abs(ledgerStats.netIqd), "IQD")}\n")
         }
 
@@ -166,9 +171,9 @@ fun PartyDetailsScreen(
             putExtra(Intent.EXTRA_TEXT, sb.toString())
         }
         try {
-            context.startActivity(Intent.createChooser(shareIntent, "مشاركة كشف الحساب"))
+            context.startActivity(Intent.createChooser(shareIntent, if (isArabic) "مشاركة كشف الحساب" else "Share statement"))
         } catch (e: Exception) {
-            Toast.makeText(context, "تعذر فتح قائمة المشاركة", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, if (isArabic) "تعذر فتح قائمة المشاركة" else "Could not open share menu", Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -206,7 +211,7 @@ fun PartyDetailsScreen(
                             ) {
                                 Icon(
                                     imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                    contentDescription = "رجوع"
+                                    contentDescription = tr("رجوع", "Back")
                                 )
                             }
 
@@ -218,7 +223,7 @@ fun PartyDetailsScreen(
                                 contentAlignment = Alignment.Center
                             ) {
                                 Text(
-                                    text = party.name.trim().firstOrNull()?.toString() ?: "؟",
+                                    text = party.name.trim().firstOrNull()?.toString() ?: tr("؟", "?"),
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 19.sp,
                                     color = MaterialTheme.colorScheme.primary
@@ -230,7 +235,7 @@ fun PartyDetailsScreen(
                                 verticalArrangement = Arrangement.spacedBy(DiwaniSpacing.xs)
                             ) {
                                 Text(
-                                    text = "الديون - ${party.name}",
+                                    text = tr("الديون - ${party.name}", "Debts - ${party.name}"),
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 17.sp,
                                     color = MaterialTheme.colorScheme.onSurface,
@@ -250,7 +255,7 @@ fun PartyDetailsScreen(
                                         modifier = Modifier.testTag("party_type_badge_details")
                                     ) {
                                         Text(
-                                            text = if (isSupplier) "مورد" else "عميل",
+                                            text = tr(if (isSupplier) "مورد" else "عميل", if (isSupplier) "Supplier" else "Customer"),
                                             fontSize = 10.sp,
                                             fontWeight = FontWeight.Bold,
                                             color = typeColor,
@@ -260,7 +265,7 @@ fun PartyDetailsScreen(
                                         )
                                     }
                                     Text(
-                                        text = if (party.phone.isNotBlank()) "${party.phone} • ${party.preferredCurrency}" else "العملة: ${party.preferredCurrency}",
+                                        text = if (party.phone.isNotBlank()) "${party.phone} • ${party.preferredCurrency}" else tr("العملة: ${party.preferredCurrency}", "Currency: ${party.preferredCurrency}"),
                                         fontSize = 12.sp,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         maxLines = 1,
@@ -289,11 +294,11 @@ fun PartyDetailsScreen(
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.Edit,
-                                    contentDescription = "تعديل بيانات الشخص",
+                                    contentDescription = tr("تعديل بيانات الشخص", "Edit person details"),
                                     modifier = Modifier.size(16.dp)
                                 )
                                 Spacer(Modifier.width(4.dp))
-                                Text("تعديل", fontSize = 12.sp, maxLines = 1, softWrap = false)
+                                Text(tr("تعديل", "Edit"), fontSize = 12.sp, maxLines = 1, softWrap = false)
                             }
                             OutlinedButton(
                                 onClick = onExportPartyPdf,
@@ -306,7 +311,7 @@ fun PartyDetailsScreen(
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.PictureAsPdf,
-                                    contentDescription = "تصدير PDF",
+                                    contentDescription = tr("تصدير PDF", "Export PDF"),
                                     tint = DiwaniRed,
                                     modifier = Modifier.size(16.dp)
                                 )
@@ -324,11 +329,11 @@ fun PartyDetailsScreen(
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.Print,
-                                    contentDescription = "طباعة PDF",
+                                    contentDescription = tr("طباعة PDF", "Print PDF"),
                                     modifier = Modifier.size(16.dp)
                                 )
                                 Spacer(Modifier.width(4.dp))
-                                Text("طباعة", fontSize = 12.sp, maxLines = 1, softWrap = false)
+                                Text(tr("طباعة", "Print"), fontSize = 12.sp, maxLines = 1, softWrap = false)
                             }
                         }
 
@@ -359,7 +364,7 @@ fun PartyDetailsScreen(
                                             modifier = Modifier.size(16.dp)
                                         )
                                         Text(
-                                            text = "إعطاء الدين",
+                                            text = tr("إعطاء الدين", "Loans given"),
                                             fontSize = 12.sp,
                                             fontWeight = FontWeight.SemiBold,
                                             color = DiwaniTeal
@@ -382,7 +387,7 @@ fun PartyDetailsScreen(
                                         )
                                     }
                                     Text(
-                                        text = "${ledgerStats.givenCount} الديون",
+                                        text = tr("${ledgerStats.givenCount} الديون", "${ledgerStats.givenCount} debts"),
                                         fontSize = 11.sp,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
@@ -411,7 +416,7 @@ fun PartyDetailsScreen(
                                             modifier = Modifier.size(16.dp)
                                         )
                                         Text(
-                                            text = "تسديد الدين",
+                                            text = tr("تسديد الدين", "Payments"),
                                             fontSize = 12.sp,
                                             fontWeight = FontWeight.SemiBold,
                                             color = DiwaniRed
@@ -434,7 +439,7 @@ fun PartyDetailsScreen(
                                         )
                                     }
                                     Text(
-                                        text = "${ledgerStats.paidCount} الدفعات",
+                                        text = tr("${ledgerStats.paidCount} الدفعات", "${ledgerStats.paidCount} payments"),
                                         fontSize = 11.sp,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
@@ -455,7 +460,7 @@ fun PartyDetailsScreen(
                                 verticalArrangement = Arrangement.spacedBy(DiwaniSpacing.xs)
                             ) {
                                 Text(
-                                    text = "الرصيد الصافي",
+                                    text = tr("الرصيد الصافي", "Net balance"),
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.SemiBold,
                                     color = MaterialTheme.colorScheme.primary
@@ -463,8 +468,11 @@ fun PartyDetailsScreen(
                                 val showUsd = ledgerStats.netUsd != 0.0 || ledgerStats.netIqd == 0.0
                                 if (showUsd) {
                                     Text(
-                                        text = if (ledgerStats.netUsd == 0.0) "$0.00 (خالص)" else {
-                                            "${formatAmount(kotlin.math.abs(ledgerStats.netUsd), "USD")} (${if (ledgerStats.netUsd > 0) "لنا" else "علينا"})"
+                                        text = if (ledgerStats.netUsd == 0.0) tr("$0.00 (خالص)", "$0.00 (settled)") else {
+                                            tr(
+                                                "${formatAmount(kotlin.math.abs(ledgerStats.netUsd), "USD")} (${if (ledgerStats.netUsd > 0) "لنا" else "علينا"})",
+                                                "${formatAmount(kotlin.math.abs(ledgerStats.netUsd), "USD")} (${if (ledgerStats.netUsd > 0) "to us" else "by us"})"
+                                            )
                                         },
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 17.sp,
@@ -477,7 +485,10 @@ fun PartyDetailsScreen(
                                 }
                                 if (ledgerStats.netIqd != 0.0) {
                                     Text(
-                                        text = "${formatAmount(kotlin.math.abs(ledgerStats.netIqd), "IQD")} (${if (ledgerStats.netIqd > 0) "لنا" else "علينا"})",
+                                        text = tr(
+                                            "${formatAmount(kotlin.math.abs(ledgerStats.netIqd), "IQD")} (${if (ledgerStats.netIqd > 0) "لنا" else "علينا"})",
+                                            "${formatAmount(kotlin.math.abs(ledgerStats.netIqd), "IQD")} (${if (ledgerStats.netIqd > 0) "to us" else "by us"})"
+                                        ),
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 16.sp,
                                         color = if (ledgerStats.netIqd > 0) DiwaniTeal else DiwaniRed
@@ -506,7 +517,7 @@ fun PartyDetailsScreen(
                         Icon(Icons.Default.Add, contentDescription = null)
                         Spacer(Modifier.width(DiwaniSpacing.sm))
                         Text(
-                            text = "إضافة دين جديد لـ ${party.name}",
+                            text = tr("إضافة دين جديد لـ ${party.name}", "Add new debt for ${party.name}"),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -527,7 +538,7 @@ fun PartyDetailsScreen(
                         ) {
                             Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(16.dp))
                             Spacer(Modifier.width(4.dp))
-                            Text("مشاركة كشف", fontSize = 12.sp, maxLines = 1, softWrap = false)
+                            Text(tr("مشاركة كشف", "Share statement"), fontSize = 12.sp, maxLines = 1, softWrap = false)
                         }
 
                         OutlinedButton(
@@ -542,7 +553,7 @@ fun PartyDetailsScreen(
                         ) {
                             Icon(Icons.Default.DeleteOutline, contentDescription = null, modifier = Modifier.size(16.dp))
                             Spacer(Modifier.width(4.dp))
-                            Text("نقل للسلة", fontSize = 12.sp, maxLines = 1, softWrap = false)
+                            Text(tr("نقل للسلة", "Move to trash"), fontSize = 12.sp, maxLines = 1, softWrap = false)
                         }
                     }
                 }
@@ -571,13 +582,13 @@ fun PartyDetailsScreen(
                             )
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = "مشاركة الديون مع الزبون",
+                                    text = tr("مشاركة الديون مع الزبون", "Share debts with customer"),
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 15.sp,
                                     color = MaterialTheme.colorScheme.onSurface
                                 )
                                 Text(
-                                    text = "افتح بطاقة الزبون أو شارك كشفاً عبر واتساب أو PDF",
+                                    text = tr("افتح بطاقة الزبون أو شارك كشفاً عبر واتساب أو PDF", "Open the customer card or share a statement via WhatsApp or PDF"),
                                     fontSize = 12.sp,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -597,7 +608,7 @@ fun PartyDetailsScreen(
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
                                 Text(
-                                    text = "الرمز المرجعي: ${party.shareCode}",
+                                    text = tr("الرمز المرجعي: ${party.shareCode}", "Reference code: ${party.shareCode}"),
                                     fontSize = 13.sp,
                                     fontWeight = FontWeight.SemiBold,
                                     color = MaterialTheme.colorScheme.onSurface,
@@ -608,14 +619,14 @@ fun PartyDetailsScreen(
                                 IconButton(
                                     onClick = {
                                         val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                                        clipboard.setPrimaryClip(ClipData.newPlainText("رمز الزبون", party.shareCode))
-                                        Toast.makeText(context, "تم نسخ الرمز المرجعي", Toast.LENGTH_SHORT).show()
+                                        clipboard.setPrimaryClip(ClipData.newPlainText(if (isArabic) "رمز الزبون" else "Customer code", party.shareCode))
+                                        Toast.makeText(context, if (isArabic) "تم نسخ الرمز المرجعي" else "Reference code copied", Toast.LENGTH_SHORT).show()
                                     },
                                     modifier = Modifier.size(DiwaniSizes.avatar)
                                 ) {
                                     Icon(
                                         Icons.Default.ContentCopy,
-                                        contentDescription = "نسخ الرمز",
+                                        contentDescription = tr("نسخ الرمز", "Copy code"),
                                         tint = MaterialTheme.colorScheme.primary
                                     )
                                 }
@@ -637,7 +648,7 @@ fun PartyDetailsScreen(
                             ) {
                                 Icon(Icons.Default.Visibility, contentDescription = null, modifier = Modifier.size(16.dp))
                                 Spacer(Modifier.width(4.dp))
-                                Text("عرض البطاقة", fontSize = 12.sp, maxLines = 1, softWrap = false)
+                                Text(tr("عرض البطاقة", "View card"), fontSize = 12.sp, maxLines = 1, softWrap = false)
                             }
 
                             FilledTonalButton(
@@ -650,7 +661,7 @@ fun PartyDetailsScreen(
                             ) {
                                 Icon(Icons.Default.PictureAsPdf, contentDescription = null, modifier = Modifier.size(16.dp))
                                 Spacer(Modifier.width(4.dp))
-                                Text("تصدير PDF", fontSize = 12.sp, maxLines = 1, softWrap = false)
+                                Text(tr("تصدير PDF", "Export PDF"), fontSize = 12.sp, maxLines = 1, softWrap = false)
                             }
                         }
 
@@ -674,9 +685,9 @@ fun PartyDetailsScreen(
                                 .testTag("party_whatsapp_reminder_btn"),
                             shape = MaterialTheme.shapes.small
                         ) {
-                            Icon(Icons.Default.Chat, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Icon(Icons.AutoMirrored.Filled.Chat, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(DiwaniSpacing.sm))
-                            Text(if (canRemind) "إرسال تذكير واتساب" else "لا يوجد رصيد مستحق")
+                            Text(if (canRemind) tr("إرسال تذكير واتساب", "Send WhatsApp reminder") else tr("لا يوجد رصيد مستحق", "No balance due"))
                         }
                     }
                 }
@@ -698,7 +709,7 @@ fun PartyDetailsScreen(
                             verticalArrangement = Arrangement.spacedBy(DiwaniSpacing.sm)
                         ) {
                             Text(
-                                text = "الرهونات والضمانات المحتجزة",
+                                text = tr("الرهونات والضمانات المحتجزة", "Held collaterals & guarantees"),
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onSurface
                             )
@@ -717,7 +728,7 @@ fun PartyDetailsScreen(
                                         onClick = { onReturnCollateral(d) },
                                         modifier = Modifier.heightIn(min = DiwaniSizes.touchTarget)
                                     ) {
-                                        Text("إرجاع الرهن")
+                                        Text(tr("إرجاع الرهن", "Return collateral"))
                                     }
                                 }
                             }
@@ -728,7 +739,7 @@ fun PartyDetailsScreen(
 
             item(key = "debts_title") {
                 Text(
-                    text = "سجل الديون والحركات (${partyDebts.size})",
+                    text = tr("سجل الديون والحركات (${partyDebts.size})", "Debts & activity log (${partyDebts.size})"),
                     fontWeight = FontWeight.Bold,
                     fontSize = 16.sp,
                     color = MaterialTheme.colorScheme.onBackground
@@ -749,7 +760,7 @@ fun PartyDetailsScreen(
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
                             Text(
-                                text = "لا توجد ديون مسجلة لهذا الشخص",
+                                text = tr("لا توجد ديون مسجلة لهذا الشخص", "No debts recorded for this person"),
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
@@ -791,7 +802,7 @@ fun PartyDetailsScreen(
                                         border = BorderStroke(DiwaniSizes.borderWidth, (if (isCredit) DiwaniTeal else DiwaniRed).copy(alpha = 0.3f))
                                     ) {
                                         Text(
-                                            text = if (isCredit) "↑ إعطاء الدين" else "↓ دين علينا",
+                                            text = tr(if (isCredit) "↑ إعطاء الدين" else "↓ دين علينا", if (isCredit) "↑ Loan given" else "↓ Debt by us"),
                                             fontSize = 12.sp,
                                             fontWeight = FontWeight.Bold,
                                             color = if (isCredit) DiwaniTeal else DiwaniRed,
@@ -805,7 +816,7 @@ fun PartyDetailsScreen(
                                             shape = MaterialTheme.shapes.small
                                         ) {
                                             Text(
-                                                text = "متأخر >90 يوم",
+                                                text = tr("متأخر >90 يوم", "Overdue >90 days"),
                                                 fontSize = 11.sp,
                                                 fontWeight = FontWeight.Bold,
                                                 color = DiwaniRed,
@@ -824,7 +835,7 @@ fun PartyDetailsScreen(
                                     ) {
                                         Icon(
                                             imageVector = Icons.Default.Edit,
-                                            contentDescription = "تعديل الدين",
+                                            contentDescription = tr("تعديل الدين", "Edit debt"),
                                             tint = DiwaniGold
                                         )
                                     }
@@ -836,7 +847,7 @@ fun PartyDetailsScreen(
                                     ) {
                                         Icon(
                                             imageVector = Icons.Default.DeleteOutline,
-                                            contentDescription = "حذف الدين",
+                                            contentDescription = tr("حذف الدين", "Delete debt"),
                                             tint = DiwaniRed
                                         )
                                     }
@@ -850,7 +861,7 @@ fun PartyDetailsScreen(
                             ) {
                                 Column {
                                     Text(
-                                        text = "المبلغ الأصلي",
+                                        text = tr("المبلغ الأصلي", "Original amount"),
                                         fontSize = 11.sp,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
@@ -863,12 +874,12 @@ fun PartyDetailsScreen(
                                 }
                                 Column(horizontalAlignment = Alignment.End) {
                                     Text(
-                                        text = if (remaining > 0) "المتبقي" else "الحالة",
+                                        text = if (remaining > 0) tr("المتبقي", "Remaining") else tr("الحالة", "Status"),
                                         fontSize = 11.sp,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                     Text(
-                                        text = if (remaining > 0) formatAmount(remaining, debt.currency) else "مسدد بالكامل ✓",
+                                        text = if (remaining > 0) formatAmount(remaining, debt.currency) else tr("مسدد بالكامل ✓", "Fully paid ✓"),
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 16.sp,
                                         color = if (remaining > 0) {
@@ -902,7 +913,7 @@ fun PartyDetailsScreen(
                                         tint = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                     Text(
-                                        text = "التاريخ: ${formatArabicDate(debt.date)}",
+                                        text = tr("التاريخ: ${formatArabicDate(debt.date)}", "Date: ${formatArabicDate(debt.date)}"),
                                         fontSize = 12.sp,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
@@ -918,7 +929,7 @@ fun PartyDetailsScreen(
                                         tint = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                     Text(
-                                        text = "تاريخ الإضافة: ${formatFullArabicTimestamp(debt.date)}",
+                                        text = tr("تاريخ الإضافة: ${formatFullArabicTimestamp(debt.date)}", "Added: ${formatFullArabicTimestamp(debt.date)}"),
                                         fontSize = 12.sp,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
@@ -939,7 +950,7 @@ fun PartyDetailsScreen(
                                             tint = MaterialTheme.colorScheme.primary
                                         )
                                         Text(
-                                            text = "سجّله: ${debt.recordedBy ?: "المالك"}",
+                                            text = tr("سجّله: ${debt.recordedBy ?: "المالك"}", "Recorded by: ${debt.recordedBy ?: "Owner"}"),
                                             fontSize = 12.sp,
                                             fontWeight = FontWeight.SemiBold,
                                             color = MaterialTheme.colorScheme.primary
@@ -955,7 +966,7 @@ fun PartyDetailsScreen(
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
                                     Text(
-                                        text = "ملاحظة: ${debt.note}",
+                                        text = tr("ملاحظة: ${debt.note}", "Note: ${debt.note}"),
                                         fontSize = 13.sp,
                                         color = MaterialTheme.colorScheme.onSurface,
                                         modifier = Modifier.padding(DiwaniSpacing.md)
@@ -972,7 +983,7 @@ fun PartyDetailsScreen(
 
                             if (debt.currency == "IQD" && kotlin.math.abs(gainLoss) >= 0.01) {
                                 val gainColor = if (gainLoss >= 0) DiwaniTeal else DiwaniRed
-                                val gainLabel = if (gainLoss >= 0) "ربح فرق صرف" else "خسارة فرق صرف"
+                                val gainLabel = if (gainLoss >= 0) tr("ربح فرق صرف", "Exchange gain") else tr("خسارة فرق صرف", "Exchange loss")
                                 Text(
                                     text = "$gainLabel: ${formatAmount(kotlin.math.abs(gainLoss), "USD")}",
                                     fontSize = 12.sp,
@@ -994,7 +1005,7 @@ fun PartyDetailsScreen(
                                             .testTag("record_pay_btn_${debt.id}"),
                                         shape = MaterialTheme.shapes.small
                                     ) {
-                                        Text("تسجيل دفعة")
+                                        Text(tr("تسجيل دفعة", "Record payment"))
                                     }
                                     if (isCredit) {
                                         OutlinedButton(
@@ -1011,7 +1022,7 @@ fun PartyDetailsScreen(
                                                 modifier = Modifier.size(16.dp)
                                             )
                                             Spacer(Modifier.width(DiwaniSpacing.xs))
-                                            Text("تذكير")
+                                            Text(tr("تذكير", "Remind"))
                                         }
                                     }
                                 }
@@ -1020,7 +1031,7 @@ fun PartyDetailsScreen(
                             if (debtPayments.isNotEmpty()) {
                                 HorizontalDivider(modifier = Modifier.padding(vertical = DiwaniSpacing.xs))
                                 Text(
-                                    text = "الدفعات المسجلة (${debtPayments.size})",
+                                    text = tr("الدفعات المسجلة (${debtPayments.size})", "Recorded payments (${debtPayments.size})"),
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.SemiBold,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -1038,14 +1049,18 @@ fun PartyDetailsScreen(
                                                 fontWeight = FontWeight.SemiBold,
                                                 color = MaterialTheme.colorScheme.onSurface
                                             )
+                                            val rateLabel = if (isArabic) " • صرف: " else " • Rate: "
+                                            val byLabel = if (isArabic) " • سجّله: " else " • Recorded by: "
                                             Text(
                                                 text = buildString {
                                                     append(formatArabicDate(p.date))
                                                     if (debt.currency == "IQD" && p.exchangeRate != null) {
-                                                        append(" • صرف: ${p.exchangeRate.toInt()}")
+                                                        append(rateLabel)
+                                                        append(p.exchangeRate.toInt())
                                                     }
                                                     if (!p.recordedBy.isNullOrBlank()) {
-                                                        append(" • سجّله: ${p.recordedBy}")
+                                                        append(byLabel)
+                                                        append(p.recordedBy)
                                                     }
                                                 },
                                                 fontSize = 11.sp,
@@ -1066,7 +1081,7 @@ fun PartyDetailsScreen(
                                         ) {
                                             Icon(
                                                 imageVector = Icons.Default.Close,
-                                                contentDescription = "حذف الدفعة",
+                                                contentDescription = tr("حذف الدفعة", "Delete payment"),
                                                 tint = MaterialTheme.colorScheme.onSurfaceVariant
                                             )
                                         }
@@ -1103,8 +1118,8 @@ fun PartyDetailsScreen(
     if (showDeletePartyConfirm) {
         AlertDialog(
             onDismissRequest = { showDeletePartyConfirm = false },
-            title = { Text("نقل الشخص إلى سلة المحذوفات", fontWeight = FontWeight.Bold) },
-            text = { Text("سيتم نقل (${party.name}) وجميع ديونه إلى سلة المحذوفات ويمكنك استعادتها لاحقاً. هل تريد المتابعة؟") },
+            title = { Text(tr("نقل الشخص إلى سلة المحذوفات", "Move person to trash"), fontWeight = FontWeight.Bold) },
+            text = { Text(tr("سيتم نقل (${party.name}) وجميع ديونه إلى سلة المحذوفات ويمكنك استعادتها لاحقاً. هل تريد المتابعة؟", "${party.name} and all their debts will be moved to trash; you can restore them later. Continue?")) },
             confirmButton = {
                 Button(
                     onClick = {
@@ -1114,11 +1129,11 @@ fun PartyDetailsScreen(
                     colors = ButtonDefaults.buttonColors(containerColor = DiwaniRed),
                     modifier = Modifier.testTag("confirm_soft_delete_party_btn")
                 ) {
-                    Text("نقل للسلة", color = Color.White)
+                    Text(tr("نقل للسلة", "Move to trash"), color = Color.White)
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showDeletePartyConfirm = false }) { Text("إلغاء") }
+                TextButton(onClick = { showDeletePartyConfirm = false }) { Text(tr("إلغاء", "Cancel")) }
             }
         )
     }
@@ -1126,8 +1141,8 @@ fun PartyDetailsScreen(
     debtToDelete?.let { target ->
         AlertDialog(
             onDismissRequest = { debtToDelete = null },
-            title = { Text("نقل الدين إلى سلة المحذوفات", fontWeight = FontWeight.Bold) },
-            text = { Text("سيتم نقل هذا الدين (${formatAmount(target.amount, target.currency)}) إلى سلة المحذوفات ويمكنك استعادته في أي وقت.") },
+            title = { Text(tr("نقل الدين إلى سلة المحذوفات", "Move debt to trash"), fontWeight = FontWeight.Bold) },
+            text = { Text(tr("سيتم نقل هذا الدين (${formatAmount(target.amount, target.currency)}) إلى سلة المحذوفات ويمكنك استعادته في أي وقت.", "This debt (${formatAmount(target.amount, target.currency)}) will be moved to trash; you can restore it anytime.")) },
             confirmButton = {
                 Button(
                     onClick = {
@@ -1136,11 +1151,11 @@ fun PartyDetailsScreen(
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = DiwaniRed)
                 ) {
-                    Text("نقل للسلة", color = Color.White)
+                    Text(tr("نقل للسلة", "Move to trash"), color = Color.White)
                 }
             },
             dismissButton = {
-                TextButton(onClick = { debtToDelete = null }) { Text("إلغاء") }
+                TextButton(onClick = { debtToDelete = null }) { Text(tr("إلغاء", "Cancel")) }
             }
         )
     }
@@ -1148,8 +1163,8 @@ fun PartyDetailsScreen(
     paymentToDelete?.let { target ->
         AlertDialog(
             onDismissRequest = { paymentToDelete = null },
-            title = { Text("حذف الدفعة", fontWeight = FontWeight.Bold) },
-            text = { Text("هل تريد حذف هذه الدفعة (${target.amount})؟") },
+            title = { Text(tr("حذف الدفعة", "Delete payment"), fontWeight = FontWeight.Bold) },
+            text = { Text(tr("هل تريد حذف هذه الدفعة (${target.amount})؟", "Delete this payment (${target.amount})?")) },
             confirmButton = {
                 Button(
                     onClick = {
@@ -1158,11 +1173,11 @@ fun PartyDetailsScreen(
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = DiwaniRed)
                 ) {
-                    Text("حذف", color = Color.White)
+                    Text(tr("حذف", "Delete"), color = Color.White)
                 }
             },
             dismissButton = {
-                TextButton(onClick = { paymentToDelete = null }) { Text("إلغاء") }
+                TextButton(onClick = { paymentToDelete = null }) { Text(tr("إلغاء", "Cancel")) }
             }
         )
     }
@@ -1215,9 +1230,9 @@ private fun PaymentDialog(
     // Empty at open; validation lives in a pure, testable helper.
     val validation = validatePaymentInput(amountText, remaining)
     val errorText = when (validation.error) {
-        PaymentError.INVALID -> "أدخل رقماً صحيحاً"
-        PaymentError.NOT_POSITIVE -> "أدخل مبلغاً أكبر من صفر"
-        PaymentError.EXCEEDS_REMAINING -> "المبلغ أكبر من المتبقي حالياً"
+        PaymentError.INVALID -> tr("أدخل رقماً صحيحاً", "Enter a valid number")
+        PaymentError.NOT_POSITIVE -> tr("أدخل مبلغاً أكبر من صفر", "Enter an amount greater than zero")
+        PaymentError.EXCEEDS_REMAINING -> tr("المبلغ أكبر من المتبقي حالياً", "Amount exceeds the remaining balance")
         PaymentError.EMPTY, null -> null
     }
     // The amount field must look active even before it is focused. Error colors still win
@@ -1243,11 +1258,11 @@ private fun PaymentDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("تسجيل دفعة سداد", fontWeight = FontWeight.Bold) },
+        title = { Text(tr("تسجيل دفعة سداد", "Record a payment"), fontWeight = FontWeight.Bold) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(DiwaniSpacing.md)) {
                 Text(
-                    text = "المتبقي حالياً: ${formatAmount(remaining, debt.currency)}",
+                    text = tr("المتبقي حالياً: ${formatAmount(remaining, debt.currency)}", "Currently remaining: ${formatAmount(remaining, debt.currency)}"),
                     fontSize = 13.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -1258,14 +1273,14 @@ private fun PaymentDialog(
                     },
                     modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp)
                 ) {
-                    Text("تعبئة كامل المتبقي")
+                    Text(tr("تعبئة كامل المتبقي", "Fill full remaining amount"))
                 }
 
                 OutlinedTextField(
                     value = amountText,
                     onValueChange = { amountText = it },
-                    label = { Text("المبلغ المدفوع (${debt.currency}) *") },
-                    placeholder = { Text("أدخل المبلغ") },
+                    label = { Text(tr("المبلغ المدفوع (${debt.currency}) *", "Paid amount (${debt.currency}) *")) },
+                    placeholder = { Text(tr("أدخل المبلغ", "Enter amount")) },
                     isError = errorText != null,
                     supportingText = errorText?.let { message ->
                         { Text(message, color = MaterialTheme.colorScheme.error) }
@@ -1282,7 +1297,7 @@ private fun PaymentDialog(
                             onClick = { showCalculator = true },
                             modifier = Modifier.testTag("payment_calc_btn")
                         ) {
-                            Icon(Icons.Default.Calculate, contentDescription = "الحاسبة")
+                            Icon(Icons.Default.Calculate, contentDescription = tr("الحاسبة", "Calculator"))
                         }
                     },
                     singleLine = true,
@@ -1304,7 +1319,7 @@ private fun PaymentDialog(
                     OutlinedTextField(
                         value = exchangeRateText,
                         onValueChange = { exchangeRateText = it },
-                        label = { Text("سعر صرف الدولار اليوم") },
+                        label = { Text(tr("سعر صرف الدولار اليوم", "Today's USD exchange rate")) },
                         keyboardOptions = KeyboardOptions(
                             keyboardType = KeyboardType.Decimal,
                             imeAction = ImeAction.Done
@@ -1337,12 +1352,12 @@ private fun PaymentDialog(
                     .heightIn(min = DiwaniSizes.touchTarget)
                     .testTag("save_payment_btn")
             ) {
-                Text("حفظ الدفعة")
+                Text(tr("حفظ الدفعة", "Save payment"))
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = DiwaniSizes.touchTarget)) {
-                Text("إلغاء")
+                Text(tr("إلغاء", "Cancel"))
             }
         }
     )
@@ -1363,19 +1378,24 @@ private fun WhatsAppTemplateDialog(
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
+    val isArabicTpl = LocalAppLanguage.current == AppLanguage.AR
     val formattedRemaining = formatAmount(remaining, debt.currency)
-    val templates = remember(party.name, formattedRemaining) {
-        listOf(
+    val templates = remember(party.name, formattedRemaining, isArabicTpl) {
+        if (isArabicTpl) listOf(
             "السلام عليكم أخي ${party.name}، تحية طيبة. أود تذكيركم بلطف بمبلغ ($formattedRemaining) المتبقي من الدين، متى ما تيسّر لكم السداد. بارك الله فيكم.",
             "أهلاً أخي ${party.name}، عساك بخير. تذكير ودي بحسابكم البالغ ($formattedRemaining). شاكرين تعاونكم مقدماً.",
             "مرحباً ${party.name}، تذكير بموعد تسديد الدفعة المستحقة وقدرها ($formattedRemaining). مع خالص التقدير."
+        ) else listOf(
+            "Hello ${party.name}, greeting. A gentle reminder of the ($formattedRemaining) remaining balance, whenever it is convenient for you. Blessings upon you.",
+            "Hi ${party.name}, I hope you're well. A friendly reminder of your ($formattedRemaining) balance. Thank you in advance.",
+            "Hello ${party.name}, a reminder that the payment of ($formattedRemaining) is due. With kind regards."
         )
     }
     var messageText by remember(templates) { mutableStateOf(templates.first()) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("إرسال تذكير لطيف", fontWeight = FontWeight.Bold) },
+        title = { Text(tr("إرسال تذكير لطيف", "Send a gentle reminder"), fontWeight = FontWeight.Bold) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(DiwaniSpacing.md)) {
                 if (isFridayBlocked) {
@@ -1384,7 +1404,7 @@ private fun WhatsAppTemplateDialog(
                         shape = MaterialTheme.shapes.small
                     ) {
                         Text(
-                            text = "تنبيه: اليوم هو الجمعة، وميزة احترام يوم الجمعة مفعلة في الإعدادات.",
+                            text = tr("تنبيه: اليوم هو الجمعة، وميزة احترام يوم الجمعة مفعلة في الإعدادات.", "Note: today is Friday, and Friday respect is enabled in settings."),
                             fontSize = 12.sp,
                             color = MaterialTheme.colorScheme.onSurface,
                             modifier = Modifier.padding(DiwaniSpacing.md)
@@ -1397,7 +1417,7 @@ private fun WhatsAppTemplateDialog(
                         FilterChip(
                             selected = messageText == tpl,
                             onClick = { messageText = tpl },
-                            label = { Text("نموذج ${idx + 1}") }
+                            label = { Text(tr("نموذج ${idx + 1}", "Template ${idx + 1}")) }
                         )
                     }
                 }
@@ -1405,7 +1425,7 @@ private fun WhatsAppTemplateDialog(
                 OutlinedTextField(
                     value = messageText,
                     onValueChange = { messageText = it },
-                    label = { Text("نص الرسالة") },
+                    label = { Text(tr("نص الرسالة", "Message text")) },
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(140.dp)
@@ -1429,10 +1449,10 @@ private fun WhatsAppTemplateDialog(
                         onDismiss()
                     } catch (e: Exception) {
                         val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                        clipboard.setPrimaryClip(ClipData.newPlainText("تذكير", messageText))
+                        clipboard.setPrimaryClip(ClipData.newPlainText(if (isArabicTpl) "تذكير" else "Reminder", messageText))
                         Toast.makeText(
                             context,
-                            "لم يتم العثور على واتساب، تم نسخ الرسالة للحافظة",
+                            if (isArabicTpl) "لم يتم العثور على واتساب، تم نسخ الرسالة للحافظة" else "WhatsApp not found; message copied to clipboard",
                             Toast.LENGTH_LONG
                         ).show()
                         onDismiss()
@@ -1442,12 +1462,12 @@ private fun WhatsAppTemplateDialog(
                     .heightIn(min = DiwaniSizes.touchTarget)
                     .testTag("send_whatsapp_btn")
             ) {
-                Text("إرسال واتساب")
+                Text(tr("إرسال واتساب", "Send on WhatsApp"))
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = DiwaniSizes.touchTarget)) {
-                Text("إغلاق")
+                Text(tr("إغلاق", "Close"))
             }
         }
     )

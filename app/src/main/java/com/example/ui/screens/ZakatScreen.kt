@@ -28,6 +28,10 @@ import com.example.ui.theme.DiwaniGold
 import com.example.ui.theme.DiwaniSizes
 import com.example.ui.theme.DiwaniSpacing
 import com.example.ui.theme.DiwaniTeal
+import com.example.utils.AppLanguage
+import com.example.utils.parseDecimalInput
+import com.example.utils.LocalAppLanguage
+import com.example.utils.tr
 
 @Composable
 fun ZakatScreen(
@@ -50,7 +54,7 @@ fun ZakatScreen(
     }
 
     val safeRate = defaultExchangeRate.takeIf { it > 0 } ?: 1500.0
-    val goldPriceUsd = goldPriceText.trim().toDoubleOrNull()?.takeIf { it > 0 } ?: defaultGoldPricePerGramUsd
+    val goldPriceUsd = parseDecimalInput(goldPriceText)?.takeIf { it > 0 } ?: defaultGoldPricePerGramUsd
     val nisabGrams = 85.0
     val nisabUsd = nisabGrams * goldPriceUsd
 
@@ -108,7 +112,7 @@ fun ZakatScreen(
             verticalArrangement = Arrangement.spacedBy(DiwaniSpacing.lg)
         ) {
             Text(
-                text = "حاسبة زكاة الديون",
+                text = tr("حاسبة زكاة الديون", "Debt zakat calculator"),
                 fontSize = 20.sp,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onBackground
@@ -122,7 +126,7 @@ fun ZakatScreen(
                 FilterChip(
                     selected = madhhab == "shafai",
                     onClick = { madhhab = "shafai" },
-                    label = { Text("الشافعي / الجمهور") },
+                    label = { Text(tr("الشافعي / الجمهور", "Shafi'i / Jumhur")) },
                     modifier = Modifier
                         .weight(1f)
                         .heightIn(min = DiwaniSizes.touchTarget)
@@ -131,7 +135,7 @@ fun ZakatScreen(
                 FilterChip(
                     selected = madhhab == "hanafi",
                     onClick = { madhhab = "hanafi" },
-                    label = { Text("الحنفي (خصم الديون)") },
+                    label = { Text(tr("الحنفي (خصم الديون)", "Hanafi (deduct debts)")) },
                     modifier = Modifier
                         .weight(1f)
                         .heightIn(min = DiwaniSizes.touchTarget)
@@ -151,7 +155,7 @@ fun ZakatScreen(
                     OutlinedTextField(
                         value = goldPriceText,
                         onValueChange = { goldPriceText = it },
-                        label = { Text("سعر غرام الذهب عيار 24 (بالدولار $)") },
+                        label = { Text(tr("سعر غرام الذهب عيار 24 (بالدولار $)", "Price of 1g of 24k gold (in USD $)")) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         singleLine = true,
                         modifier = Modifier
@@ -165,7 +169,7 @@ fun ZakatScreen(
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Text(
-                            text = "نصاب الزكاة (85 غرام ذهب):",
+                            text = tr("نصاب الزكاة (85 غرام ذهب):", "Zakat nisab (85g of gold):"),
                             fontSize = 13.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -186,7 +190,7 @@ fun ZakatScreen(
                     )
 
                     Text(
-                        text = "نسبة بلوغ النصاب: ${(calculation.progress * 100).toInt()}%",
+                        text = tr("نسبة بلوغ النصاب: ${(calculation.progress * 100).toInt()}%", "Nisab reached: ${(calculation.progress * 100).toInt()}%"),
                         fontSize = 12.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -207,7 +211,7 @@ fun ZakatScreen(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Text("الديون المرجو سدادها (لنا):", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(tr("الديون المرجو سدادها (لنا):", "Debts to be collected (owed to us):"), color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Text(formatUsd(calculation.receivableUsd), fontWeight = FontWeight.Bold, color = DiwaniTeal)
                     }
 
@@ -216,7 +220,7 @@ fun ZakatScreen(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
-                            Text("يُخصم الديون التي علينا:", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(tr("يُخصم الديون التي علينا:", "Debts we owe are deducted:"), color = MaterialTheme.colorScheme.onSurfaceVariant)
                             Text("- ${formatUsd(calculation.payableUsd)}", fontWeight = FontWeight.Bold)
                         }
                     }
@@ -227,7 +231,7 @@ fun ZakatScreen(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Text("الوعاء الزكوي (ما يعادل الدولار):", fontWeight = FontWeight.SemiBold)
+                        Text(tr("الوعاء الزكوي (ما يعادل الدولار):", "Zakatable base (USD equivalent):"), fontWeight = FontWeight.SemiBold)
                         Text(formatUsd(calculation.zakatableUsd), fontWeight = FontWeight.Bold)
                     }
                 }
@@ -259,7 +263,7 @@ fun ZakatScreen(
                             tint = if (calculation.reachedNisab) DiwaniTeal else MaterialTheme.colorScheme.primary
                         )
                         Text(
-                            text = if (calculation.reachedNisab) "مقدار الزكاة الواجبة (2.5%)" else "لم يبلغ النصاب بعد",
+                            text = if (calculation.reachedNisab) tr("مقدار الزكاة الواجبة (2.5%)", "Zakat due (2.5%)") else tr("لم يبلغ النصاب بعد", "Nisab not reached yet"),
                             fontWeight = FontWeight.Bold,
                             fontSize = 16.sp,
                             color = MaterialTheme.colorScheme.onSurface
@@ -274,13 +278,13 @@ fun ZakatScreen(
                             color = DiwaniTeal
                         )
                         Text(
-                            text = "ما يعادل: ${formatIqd(calculation.zakatDueIqd)} (بسعر صرف ${safeRate.toInt()})",
+                            text = tr("ما يعادل: ${formatIqd(calculation.zakatDueIqd)} (بسعر صرف ${safeRate.toInt()})", "Equivalent: ${formatIqd(calculation.zakatDueIqd)} (at rate ${safeRate.toInt()})"),
                             fontSize = 14.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     } else {
                         Text(
-                            text = "تجب الزكاة عندما يبلغ صافي الديون المرجو سدادها نصاب ${formatUsd(nisabUsd)} ويحول عليها الحول.",
+                            text = tr("تجب الزكاة عندما يبلغ صافي الديون المرجو سدادها نصاب ${formatUsd(nisabUsd)} ويحول عليها الحول.", "Zakat becomes due when net receivable debts reach ${formatUsd(nisabUsd)} and a full lunar year has passed."),
                             fontSize = 13.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -299,7 +303,7 @@ fun ZakatScreen(
                     modifier = Modifier.size(16.dp)
                 )
                 Text(
-                    text = "يتم احتساب الديون المتبقية فقط بعد خصم الدفعات المسددة.",
+                    text = tr("يتم احتساب الديون المتبقية فقط بعد خصم الدفعات المسددة.", "Only remaining debts count, after deducting payments made."),
                     fontSize = 12.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

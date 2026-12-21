@@ -36,31 +36,34 @@ import com.example.ui.MainViewModel
 import com.example.ui.components.formatIqd
 import com.example.ui.components.formatUsd
 import com.example.utils.AgingCalculator
+import com.example.utils.AppLanguage
+import com.example.utils.LocalAppLanguage
+import com.example.utils.tr
 import com.example.ui.theme.DiwaniDelay
 import com.example.ui.theme.DiwaniRed
 import com.example.ui.theme.DiwaniSizes
 import com.example.ui.theme.DiwaniSpacing
 import java.util.concurrent.TimeUnit
 
-private enum class DashboardTab(val label: String, val tag: String) {
-    DEBTS("الديون", "tab_debts"),
-    PERSONS("الأشخاص", "tab_persons"),
-    STATS("الإحصائيات", "tab_stats")
+private enum class DashboardTab(val label: String, val labelEn: String, val tag: String) {
+    DEBTS("الديون", "Debts", "tab_debts"),
+    PERSONS("الأشخاص", "People", "tab_persons"),
+    STATS("الإحصائيات", "Stats", "tab_stats")
 }
 
-private enum class DashboardFilter(val label: String, val tag: String) {
-    ALL("الكل", "filter_all"),
-    CREDIT("لنا", "filter_credit"),
-    DEBIT("علينا", "filter_debit"),
-    OVERDUE("متأخر", "filter_overdue"),
-    SETTLED("خالص", "filter_settled")
+private enum class DashboardFilter(val label: String, val labelEn: String, val tag: String) {
+    ALL("الكل", "All", "filter_all"),
+    CREDIT("لنا", "Owed to us", "filter_credit"),
+    DEBIT("علينا", "Owed by us", "filter_debit"),
+    OVERDUE("متأخر", "Overdue", "filter_overdue"),
+    SETTLED("خالص", "Settled", "filter_settled")
 }
 
-private enum class SortOption(val label: String) {
-    HIGHEST_BALANCE("الأعلى رصيداً"),
-    LOWEST_BALANCE("الأقل رصيداً"),
-    NEWEST("الأحدث إضافة"),
-    ALPHABETICAL("أبجدياً (أ - ي)")
+private enum class SortOption(val label: String, val labelEn: String) {
+    HIGHEST_BALANCE("الأعلى رصيداً", "Highest balance"),
+    LOWEST_BALANCE("الأقل رصيداً", "Lowest balance"),
+    NEWEST("الأحدث إضافة", "Newest"),
+    ALPHABETICAL("أبجدياً (أ - ي)", "Alphabetical (A–Z)")
 }
 
 @Composable
@@ -89,6 +92,7 @@ fun DashboardScreen(
     parseVoiceText: (String) -> MainViewModel.ParsedVoiceResult
 ) {
     val context = LocalContext.current
+    val isArabic = LocalAppLanguage.current == AppLanguage.AR
     var activeTab by remember { mutableStateOf(DashboardTab.DEBTS) }
     var activeFilter by remember { mutableStateOf(DashboardFilter.ALL) }
     var sortOption by remember { mutableStateOf(SortOption.NEWEST) }
@@ -229,9 +233,9 @@ fun DashboardScreen(
 
             item.party.name.lowercase().contains(q) ||
                 item.party.phone.lowercase().contains(q) ||
-                (q == "متأخر" && item.hasOverdue) ||
-                (q == "دولار" && item.hasUsdActive) ||
-                (q == "دينار" && item.hasIqdActive)
+                ((q == "متأخر" || q == "overdue") && item.hasOverdue) ||
+                ((q == "دولار" || q == "dollar" || q == "usd") && item.hasUsdActive) ||
+                ((q == "دينار" || q == "dinar" || q == "iqd") && item.hasIqdActive)
         }
 
         when (sortOption) {
@@ -307,7 +311,7 @@ fun DashboardScreen(
 
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "مرحباً بك في تطبيق ديوني",
+                                text = tr("مرحباً بك في تطبيق ديوني", "Welcome to Diwani"),
                                 fontSize = 16.sp,
                                 lineHeight = 21.sp,
                                 fontWeight = FontWeight.ExtraBold,
@@ -316,7 +320,10 @@ fun DashboardScreen(
                                 overflow = TextOverflow.Ellipsis
                             )
                             Text(
-                                text = "المسجّل: $activeRecorderName • ${parties.size} جهة • ${debts.size} دين",
+                                text = tr(
+                                    "المسجّل: $activeRecorderName • ${parties.size} جهة • ${debts.size} دين",
+                                    "Recorder: $activeRecorderName • ${parties.size} parties • ${debts.size} debts"
+                                ),
                                 fontSize = 11.sp,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 maxLines = 1,
@@ -336,7 +343,7 @@ fun DashboardScreen(
                             ) {
                                 Icon(
                                     imageVector = if (isDarkTheme) Icons.Default.LightMode else Icons.Default.DarkMode,
-                                    contentDescription = if (isDarkTheme) "الوضع النهاري" else "الوضع الليلي",
+                                    contentDescription = if (isDarkTheme) tr("الوضع النهاري", "Light mode") else tr("الوضع الليلي", "Dark mode"),
                                     tint = MaterialTheme.colorScheme.primary,
                                     modifier = Modifier.size(DiwaniSizes.iconSm)
                                 )
@@ -351,7 +358,7 @@ fun DashboardScreen(
                                 ) {
                                     Icon(
                                         imageVector = Icons.Default.Lock,
-                                        contentDescription = "قفل التطبيق",
+                                        contentDescription = tr("قفل التطبيق", "Lock app"),
                                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                         modifier = Modifier.size(DiwaniSizes.iconSm)
                                     )
@@ -393,7 +400,7 @@ fun DashboardScreen(
                                 ) {
                                     Box(contentAlignment = Alignment.Center) {
                                         Text(
-                                            text = tab.label,
+                                            text = tr(tab.label, tab.labelEn),
                                             fontSize = 13.sp,
                                             fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                                             color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
@@ -417,7 +424,7 @@ fun DashboardScreen(
                             Box(contentAlignment = Alignment.Center) {
                                 Icon(
                                     imageVector = Icons.AutoMirrored.Filled.Sort,
-                                    contentDescription = "ترتيب القائمة",
+                                    contentDescription = tr("ترتيب القائمة", "Sort list"),
                                     tint = MaterialTheme.colorScheme.primary
                                 )
                             }
@@ -429,7 +436,7 @@ fun DashboardScreen(
                         ) {
                             SortOption.entries.forEach { option ->
                                 DropdownMenuItem(
-                                    text = { Text(option.label) },
+                                    text = { Text(tr(option.label, option.labelEn)) },
                                     leadingIcon = if (sortOption == option) {
                                         { Icon(Icons.Default.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary) }
                                     } else null,
@@ -488,7 +495,7 @@ fun DashboardScreen(
                         ) {
                             Icon(Icons.Default.PersonAdd, contentDescription = null, modifier = Modifier.size(DiwaniSizes.iconSm))
                             Spacer(Modifier.width(DiwaniSpacing.sm))
-                            Text("شخص جديد")
+                            Text(tr("شخص جديد", "New person"))
                         }
 
                         FilledTonalButton(
@@ -501,7 +508,7 @@ fun DashboardScreen(
                         ) {
                             Icon(Icons.Default.AddCard, contentDescription = null, modifier = Modifier.size(DiwaniSizes.iconSm))
                             Spacer(Modifier.width(DiwaniSpacing.sm))
-                            Text("دين جديد")
+                            Text(tr("دين جديد", "New debt"))
                         }
                     }
                 }
@@ -548,19 +555,25 @@ fun DashboardScreen(
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.WarningAmber,
-                                    contentDescription = "تنبيه ديون متأخرة",
+                                    contentDescription = tr("تنبيه ديون متأخرة", "Overdue debts alert"),
                                     tint = DiwaniDelay
                                 )
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
-                                        text = "تنبيه: ${metrics.overdueCount} ديون متجاوزة 90 يوماً",
+                                        text = tr(
+                                            "تنبيه: ${metrics.overdueCount} ديون متجاوزة 90 يوماً",
+                                            "Alert: ${metrics.overdueCount} debts older than 90 days"
+                                        ),
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 14.sp,
                                         color = DiwaniDelay
                                     )
                                     if (overdueAmounts.isNotEmpty()) {
                                         Text(
-                                            text = "المتبقي المتأخر: $overdueAmounts (اضغط للتصفية)",
+                                            text = tr(
+                                                "المتبقي المتأخر: $overdueAmounts (اضغط للتصفية)",
+                                                "Overdue remaining: $overdueAmounts (tap to filter)"
+                                            ),
                                             fontSize = 12.sp,
                                             color = MaterialTheme.colorScheme.onSurface
                                         )
@@ -597,7 +610,7 @@ fun DashboardScreen(
                                     Box(contentAlignment = Alignment.Center) {
                                         Icon(
                                             imageVector = Icons.Default.DocumentScanner,
-                                            contentDescription = "مسح فاتورة",
+                                            contentDescription = tr("مسح فاتورة", "Scan invoice"),
                                             tint = MaterialTheme.colorScheme.onPrimary,
                                             modifier = Modifier.size(DiwaniSizes.iconMd)
                                         )
@@ -605,7 +618,7 @@ fun DashboardScreen(
                                 }
                                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(DiwaniSpacing.xs)) {
                                     Text(
-                                        text = "مسح فاتورة أو وصل",
+                                        text = tr("مسح فاتورة أو وصل", "Scan an invoice or receipt"),
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 14.sp,
                                         color = MaterialTheme.colorScheme.onSurface
@@ -621,7 +634,7 @@ fun DashboardScreen(
                                             modifier = Modifier.size(12.dp)
                                         )
                                         Text(
-                                            text = "قراءة عربية على جهازك • بدون إنترنت",
+                                            text = tr("قراءة عربية على جهازك • بدون إنترنت", "Arabic reading on-device • Offline"),
                                             fontSize = 11.sp,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant
                                         )
@@ -641,8 +654,8 @@ fun DashboardScreen(
                     OutlinedTextField(
                         value = searchQuery,
                         onValueChange = onSearchQueryChange,
-                        placeholder = { Text("ابحث بالاسم أو الهاتف أو (متأخر / دولار / دينار)...") },
-                        leadingIcon = { Icon(Icons.Default.Search, contentDescription = "بحث") },
+                        placeholder = { Text(tr("ابحث بالاسم أو الهاتف أو (متأخر / دولار / دينار)...", "Search by name, phone, or (overdue / dollar / dinar)...")) },
+                        leadingIcon = { Icon(Icons.Default.Search, contentDescription = tr("بحث", "Search")) },
                         trailingIcon = {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 if (searchQuery.isNotEmpty()) {
@@ -650,7 +663,7 @@ fun DashboardScreen(
                                         onClick = { onSearchQueryChange("") },
                                         modifier = Modifier.size(DiwaniSizes.touchTarget)
                                     ) {
-                                        Icon(Icons.Default.Clear, contentDescription = "مسح البحث")
+                                        Icon(Icons.Default.Clear, contentDescription = tr("مسح البحث", "Clear search"))
                                     }
                                 }
                                 IconButton(
@@ -658,14 +671,17 @@ fun DashboardScreen(
                                         val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
                                             putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
                                             putExtra(RecognizerIntent.EXTRA_LANGUAGE, "ar-IQ")
-                                            putExtra(RecognizerIntent.EXTRA_PROMPT, "مثال: أقرضت أحمد 100 دولار")
+                                            putExtra(
+                                                RecognizerIntent.EXTRA_PROMPT,
+                                                if (isArabic) "مثال: أقرضت أحمد 100 دولار" else "Example: I lent Ahmed 100 dollars"
+                                            )
                                         }
                                         try {
                                             voiceLauncher.launch(intent)
                                         } catch (e: ActivityNotFoundException) {
                                             Toast.makeText(
                                                 context,
-                                                "ميزة الإدخال الصوتي غير مدعومة على هذا الجهاز",
+                                                if (isArabic) "ميزة الإدخال الصوتي غير مدعومة على هذا الجهاز" else "Voice input is not supported on this device",
                                                 Toast.LENGTH_SHORT
                                             ).show()
                                         }
@@ -676,7 +692,7 @@ fun DashboardScreen(
                                 ) {
                                     Icon(
                                         imageVector = Icons.Default.Mic,
-                                        contentDescription = "إدخال صوتي",
+                                        contentDescription = tr("إدخال صوتي", "Voice input"),
                                         tint = MaterialTheme.colorScheme.primary
                                     )
                                 }
@@ -696,7 +712,7 @@ fun DashboardScreen(
                             FilterChip(
                                 selected = activeFilter == filter,
                                 onClick = { activeFilter = filter },
-                                label = { Text(filter.label) },
+                                label = { Text(tr(filter.label, filter.labelEn)) },
                                 modifier = Modifier
                                     .heightIn(min = 42.dp)
                                     .testTag(filter.tag)
@@ -713,15 +729,15 @@ fun DashboardScreen(
                     ) {
                         Text(
                             text = if (activeTab == DashboardTab.DEBTS)
-                                "قائمة الديون (${filteredSummaries.size})"
+                                tr("قائمة الديون (${filteredSummaries.size})", "Debts list (${filteredSummaries.size})")
                             else
-                                "الأشخاص والجهات (${filteredSummaries.size})",
+                                tr("الأشخاص والجهات (${filteredSummaries.size})", "People & parties (${filteredSummaries.size})"),
                             fontWeight = FontWeight.Bold,
                             fontSize = 16.sp,
                             color = MaterialTheme.colorScheme.onBackground
                         )
                         Text(
-                            text = sortOption.label,
+                            text = tr(sortOption.label, sortOption.labelEn),
                             fontSize = 12.sp,
                             color = MaterialTheme.colorScheme.primary
                         )
@@ -751,12 +767,12 @@ fun DashboardScreen(
                                     modifier = Modifier.size(42.dp)
                                 )
                                 Text(
-                                    text = if (parties.isEmpty()) "لا يوجد أشخاص بعد" else "لا توجد نتائج مطابقة للبحث",
+                                    text = if (parties.isEmpty()) tr("لا يوجد أشخاص بعد", "No people yet") else tr("لا توجد نتائج مطابقة للبحث", "No matching results"),
                                     fontWeight = FontWeight.Bold,
                                     color = MaterialTheme.colorScheme.onSurface
                                 )
                                 Text(
-                                    text = if (parties.isEmpty()) "اضغط على (شخص جديد) للبدء بتسجيل الديون" else "جرّب تغيير نص البحث أو الفلتر المختار",
+                                    text = if (parties.isEmpty()) tr("اضغط على (شخص جديد) للبدء بتسجيل الديون", "Tap (New person) to start recording debts") else tr("جرّب تغيير نص البحث أو الفلتر المختار", "Try changing the search text or the selected filter"),
                                     fontSize = 13.sp,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -802,8 +818,8 @@ fun DashboardScreen(
     partyPendingTrash?.let { target ->
         AlertDialog(
             onDismissRequest = { partyPendingTrash = null },
-            title = { Text("نقل إلى سلة المحذوفات", fontWeight = FontWeight.Bold) },
-            text = { Text("سيتم نقل (${target.name}) وجميع ديونه إلى سلة المحذوفات ويمكنك استعادته لاحقاً.") },
+            title = { Text(tr("نقل إلى سلة المحذوفات", "Move to trash"), fontWeight = FontWeight.Bold) },
+            text = { Text(tr("سيتم نقل (${target.name}) وجميع ديونه إلى سلة المحذوفات ويمكنك استعادته لاحقاً.", "${target.name} and all their debts will be moved to trash; you can restore them later.")) },
             confirmButton = {
                 Button(
                     onClick = {
@@ -812,11 +828,11 @@ fun DashboardScreen(
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = DiwaniRed)
                 ) {
-                    Text("نقل للسلة", color = Color.White)
+                    Text(tr("نقل للسلة", "Move to trash"), color = Color.White)
                 }
             },
             dismissButton = {
-                TextButton(onClick = { partyPendingTrash = null }) { Text("إلغاء") }
+                TextButton(onClick = { partyPendingTrash = null }) { Text(tr("إلغاء", "Cancel")) }
             }
         )
     }

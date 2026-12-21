@@ -40,6 +40,10 @@ import com.example.utils.UpdateChecker
 import com.example.utils.UpdateInfo
 import com.example.utils.WhatsAppHelper
 import com.example.utils.BiometricLock
+import com.example.utils.AppLanguage
+import com.example.utils.parseDecimalInput
+import com.example.utils.LocalAppLanguage
+import com.example.utils.tr
 import androidx.fragment.app.FragmentActivity
 import kotlinx.coroutines.launch
 
@@ -52,6 +56,7 @@ fun SettingsScreen(
     onReplayOnboarding: () -> Unit = {}
 ) {
     val context = LocalContext.current
+    val isArabic = LocalAppLanguage.current == AppLanguage.AR
     BackHandler { onBack() }
 
     // 1.097: default dark — only an explicit "false" keeps light.
@@ -101,7 +106,6 @@ fun SettingsScreen(
     var updateCheckMessage by remember { mutableStateOf<String?>(null) }
     val updateScope = rememberCoroutineScope()
 
-    // Keep text fields synchronized with settingsMap (e.g., after backup restore)
     LaunchedEffect(settingsMap["pin_code"], settingsMap["default_gold_price"], settingsMap["default_exchange_rate"]) {
         pinCodeInput = settingsMap["pin_code"] ?: ""
         goldPriceInput = settingsMap["default_gold_price"] ?: "85"
@@ -125,7 +129,7 @@ fun SettingsScreen(
             verticalArrangement = Arrangement.spacedBy(DiwaniSpacing.lg)
         ) {
             Text(
-                text = "الإعدادات العامة",
+                text = tr("الإعدادات العامة", "General Settings"),
                 fontSize = 20.sp,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onBackground
@@ -146,12 +150,12 @@ fun SettingsScreen(
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "الوضع الليلي (الداكن)",
+                            text = tr("الوضع الليلي (الداكن)", "Dark mode"),
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         Text(
-                            text = "تغيير مظهر التطبيق إلى الألوان الداكنة",
+                            text = tr("تغيير مظهر التطبيق إلى الألوان الداكنة", "Switch the app look to a dark palette"),
                             fontSize = 12.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -163,6 +167,69 @@ fun SettingsScreen(
                         },
                         modifier = Modifier.testTag("dark_mode_switch")
                     )
+                }
+            }
+
+            // Language Card (1.099): Arabic default, English opt-in — stored in settings table.
+            val currentLanguage = AppLanguage.normalize(settingsMap[AppLanguage.KEY_LANGUAGE])
+            Card(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("language_card"),
+                shape = MaterialTheme.shapes.medium,
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+            ) {
+                Column(
+                    modifier = Modifier.padding(DiwaniSpacing.lg),
+                    verticalArrangement = Arrangement.spacedBy(DiwaniSpacing.md)
+                ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(DiwaniSpacing.xs)) {
+                        Text(
+                            text = tr("لغة التطبيق", "App language"),
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Text(
+                            text = tr("اختر لغة الواجهة: العربية أو الإنجليزية", "Choose the interface language: Arabic or English"),
+                            fontSize = 12.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(DiwaniSpacing.sm)
+                    ) {
+                        val arabicSelected = currentLanguage == AppLanguage.AR
+                        val englishSelected = currentLanguage == AppLanguage.EN
+                        OutlinedButton(
+                            onClick = { onSaveSetting(AppLanguage.KEY_LANGUAGE, AppLanguage.AR) },
+                            modifier = Modifier
+                                .weight(1f)
+                                .heightIn(min = DiwaniSizes.touchTarget)
+                                .testTag("language_arabic_btn"),
+                            shape = MaterialTheme.shapes.small,
+                            colors = ButtonDefaults.outlinedButtonColors(
+                                containerColor = if (arabicSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
+                                contentColor = if (arabicSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
+                            )
+                        ) {
+                            Text(if (arabicSelected) "العربية ✓" else "العربية")
+                        }
+                        OutlinedButton(
+                            onClick = { onSaveSetting(AppLanguage.KEY_LANGUAGE, AppLanguage.EN) },
+                            modifier = Modifier
+                                .weight(1f)
+                                .heightIn(min = DiwaniSizes.touchTarget)
+                                .testTag("language_english_btn"),
+                            shape = MaterialTheme.shapes.small,
+                            colors = ButtonDefaults.outlinedButtonColors(
+                                containerColor = if (englishSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
+                                contentColor = if (englishSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
+                            )
+                        ) {
+                            Text(if (englishSelected) "English ✓" else "English")
+                        }
+                    }
                 }
             }
 
@@ -183,12 +250,12 @@ fun SettingsScreen(
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "قفل التطبيق برمز PIN",
+                                text = tr("قفل التطبيق برمز PIN", "App PIN lock"),
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                             Text(
-                                text = "طلب رمز مكوّن من 4 أرقام عند فتح التطبيق",
+                                text = tr("طلب رمز مكوّن من 4 أرقام عند فتح التطبيق", "Require a 4-digit code when opening the app"),
                                 fontSize = 12.sp,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -226,11 +293,11 @@ fun SettingsScreen(
                                 onSaveSetting("pin_code", filtered)
                             }
                         },
-                        label = { Text("رمز القفل (4 أرقام)") },
+                        label = { Text(tr("رمز القفل (4 أرقام)", "PIN code (4 digits)")) },
                         supportingText = {
                             Text(
-                                if (pinCodeInput.length == 4) "الرمز جاهز ومحفوظ"
-                                else "أدخل 4 أرقام لحفظ الرمز"
+                                if (pinCodeInput.length == 4) tr("الرمز جاهز ومحفوظ", "PIN is ready and saved")
+                                else tr("أدخل 4 أرقام لحفظ الرمز", "Enter 4 digits to save PIN")
                             )
                         },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
@@ -252,7 +319,7 @@ fun SettingsScreen(
                         ) {
                             Icon(Icons.Default.Lock, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(DiwaniSpacing.sm))
-                            Text("قفل التطبيق الآن")
+                            Text(tr("قفل التطبيق الآن", "Lock app now"))
                         }
                     }
 
@@ -266,13 +333,13 @@ fun SettingsScreen(
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "قفل التطبيق بالبصمة / الوجه",
+                                text = tr("قفل التطبيق بالبصمة / الوجه", "Fingerprint / face lock"),
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                             Text(
-                                text = if (!isPinEnabled) "يتطلب تفعيل قفل PIN أولاً (يبقى PIN بديلاً دائماً)"
-                                else "فتح التطبيق ببصمة الإصبع أو الوجه عبر Android Keystore",
+                                text = if (!isPinEnabled) tr("يتطلب تفعيل قفل PIN أولاً (يبقى PIN بديلاً دائماً)", "Enable PIN lock first (PIN stays the fallback)")
+                                else tr("فتح التطبيق ببصمة الإصبع أو الوجه عبر Android Keystore", "Unlock with fingerprint or face via Android Keystore"),
                                 fontSize = 12.sp,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -284,13 +351,13 @@ fun SettingsScreen(
                                     if (!isPinEnabled) {
                                         Toast.makeText(
                                             context,
-                                            "فعّل قفل التطبيق برمز PIN أولاً ثم أضف البصمة",
+                                            if (isArabic) "فعّل قفل التطبيق برمز PIN أولاً ثم أضف البصمة" else "Enable PIN lock first, then add biometric",
                                             Toast.LENGTH_LONG
                                         ).show()
                                     } else if (!BiometricLock.isBiometricAvailable(context)) {
                                         Toast.makeText(
                                             context,
-                                            "البصمة أو الوجه غير متاح على هذا الجهاز",
+                                            if (isArabic) "البصمة أو الوجه غير متاح على هذا الجهاز" else "Fingerprint or face lock is not available on this device",
                                             Toast.LENGTH_LONG
                                         ).show()
                                     } else {
@@ -302,7 +369,7 @@ fun SettingsScreen(
                                     BiometricLock.disable(context)
                                     biometricActive = false
                                     onSaveSetting("biometric_enabled", "false")
-                                    Toast.makeText(context, "تم تعطيل القفل بالبصمة", Toast.LENGTH_SHORT).show()
+                                    Toast.makeText(context, if (isArabic) "تم تعطيل القفل بالبصمة" else "Biometric lock disabled", Toast.LENGTH_SHORT).show()
                                 }
                             },
                             modifier = Modifier.testTag("biometric_lock_switch")
@@ -314,11 +381,11 @@ fun SettingsScreen(
             if (showBiometricPinDialog) {
                 AlertDialog(
                     onDismissRequest = { if (!biometricBusy) showBiometricPinDialog = false },
-                    title = { Text("تفعيل القفل بالبصمة") },
+                    title = { Text(tr("تفعيل القفل بالبصمة", "Enable biometric lock")) },
                     text = {
                         Column(verticalArrangement = Arrangement.spacedBy(DiwaniSpacing.sm)) {
                             Text(
-                                "أدخل رمز PIN الحالي للتأكيد مرة واحدة. لا يُخزَّن الرمز في خزنة البصمة — الخزنة تحتفظ فقط بقيمة عشوائية مشفرة.",
+                                tr("أدخل رمز PIN الحالي للتأكيد مرة واحدة. لا يُخزَّن الرمز في خزنة البصمة — الخزنة تحتفظ فقط بقيمة عشوائية مشفرة.", "Enter current PIN to confirm once. PIN is not stored in biometric vault — vault only holds an encrypted random value."),
                                 fontSize = 12.sp
                             )
                             OutlinedTextField(
@@ -327,7 +394,7 @@ fun SettingsScreen(
                                     biometricPinInput = raw.filter { it.isDigit() }.take(4)
                                     biometricError = ""
                                 },
-                                label = { Text("رمز PIN الحالي") },
+                                label = { Text(tr("رمز PIN الحالي", "Current PIN")) },
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
                                 singleLine = true,
                                 modifier = Modifier
@@ -353,9 +420,9 @@ fun SettingsScreen(
                                 val effectivePin = (settingsMap["pin_code"] ?: "1234")
                                     .filter { it.isDigit() }.take(4).ifEmpty { "1234" }
                                 if (biometricPinInput != effectivePin) {
-                                    biometricError = "رمز PIN غير صحيح"
+                                    biometricError = if (isArabic) "رمز PIN غير صحيح" else "Incorrect PIN"
                                 } else if (activity == null) {
-                                    biometricError = "تعذر الوصول إلى النشاط"
+                                    biometricError = if (isArabic) "تعذر الوصول إلى النشاط" else "Activity unavailable"
                                 } else {
                                     biometricBusy = true
                                     biometricError = ""
@@ -367,22 +434,22 @@ fun SettingsScreen(
                                             showBiometricPinDialog = false
                                             Toast.makeText(
                                                 context,
-                                                "تم تفعيل القفل بالبصمة بنجاح",
+                                                if (isArabic) "تم تفعيل القفل بالبصمة بنجاح" else "Biometric lock enabled successfully",
                                                 Toast.LENGTH_SHORT
                                             ).show()
                                         } else {
-                                            biometricError = msg ?: "تعذر تفعيل القفل بالبصمة"
+                                            biometricError = msg ?: (if (isArabic) "تعذر تفعيل القفل بالبصمة" else "Failed to enable biometric lock")
                                         }
                                     }
                                 }
                             }
-                        ) { Text(if (biometricBusy) "جارٍ التحقق..." else "تفعيل") }
+                        ) { Text(if (biometricBusy) tr("جارٍ التحقق...", "Verifying...") else tr("تفعيل", "Enable")) }
                     },
                     dismissButton = {
                         TextButton(
                             enabled = !biometricBusy,
                             onClick = { showBiometricPinDialog = false }
-                        ) { Text("إلغاء") }
+                        ) { Text(tr("إلغاء", "Cancel")) }
                     }
                 )
             }
@@ -398,7 +465,7 @@ fun SettingsScreen(
                     verticalArrangement = Arrangement.spacedBy(DiwaniSpacing.md)
                 ) {
                     Text(
-                        text = "القيم المالية الافتراضية",
+                        text = tr("القيم المالية الافتراضية", "Default financial values"),
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface
                     )
@@ -407,12 +474,12 @@ fun SettingsScreen(
                         value = exchangeRateInput,
                         onValueChange = { raw ->
                             exchangeRateInput = raw
-                            val v = raw.trim().toDoubleOrNull()
+                            val v = parseDecimalInput(raw)
                             if (v != null && v > 0) {
                                 onSaveSetting("default_exchange_rate", raw.trim())
                             }
                         },
-                        label = { Text("سعر صرف الدولار الافتراضي (د.ع)") },
+                        label = { Text(tr("سعر صرف الدولار الافتراضي (د.ع)", "Default US Dollar exchange rate (IQD)")) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         singleLine = true,
                         modifier = Modifier
@@ -425,12 +492,12 @@ fun SettingsScreen(
                         value = goldPriceInput,
                         onValueChange = { raw ->
                             goldPriceInput = raw
-                            val v = raw.trim().toDoubleOrNull()
+                            val v = parseDecimalInput(raw)
                             if (v != null && v > 0) {
                                 onSaveSetting("default_gold_price", raw.trim())
                             }
                         },
-                        label = { Text("سعر غرام الذهب الافتراضي (دولار)") },
+                        label = { Text(tr("سعر غرام الذهب الافتراضي (دولار)", "Default gold gram price (USD)")) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         singleLine = true,
                         modifier = Modifier
@@ -456,12 +523,12 @@ fun SettingsScreen(
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "احترام يوم الجمعة",
+                            text = tr("احترام يوم الجمعة", "Respect Friday"),
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         Text(
-                            text = "تأجيل التنبيهات وتنبيه المرسل عند حلول يوم الجمعة",
+                            text = tr("تأجيل التنبيهات وتنبيه المرسل عند حلول يوم الجمعة", "Delay reminders and notify the sender on Friday"),
                             fontSize = 12.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -489,12 +556,12 @@ fun SettingsScreen(
                     verticalArrangement = Arrangement.spacedBy(DiwaniSpacing.md)
                 ) {
                     Text(
-                        text = "تذكيرات واتساب",
+                        text = tr("تذكيرات واتساب", "WhatsApp reminders"),
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
-                        text = "اسم المتجر ورسالة التذكير التي تُرسل للعميل. المتغيرات المتاحة: {name} {balance} {currency} {store} {type} {amount} {date} {phone}",
+                        text = tr("اسم المتجر ورسالة التذكير التي تُرسل للعميل. المتغيرات المتاحة: {name} {balance} {currency} {store} {type} {amount} {date} {phone}", "Store name and reminder message sent to the client. Available variables: {name} {balance} {currency} {store} {type} {amount} {date} {phone}"),
                         fontSize = 12.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -504,7 +571,7 @@ fun SettingsScreen(
                             storeNameInput = raw
                             onSaveSetting("store_name", raw.trim())
                         },
-                        label = { Text("اسم المتجر") },
+                        label = { Text(tr("اسم المتجر", "Store name")) },
                         singleLine = true,
                         modifier = Modifier
                             .fillMaxWidth()
@@ -514,7 +581,7 @@ fun SettingsScreen(
                     OutlinedTextField(
                         value = templateInput,
                         onValueChange = { templateInput = it },
-                        label = { Text("قالب رسالة التذكير") },
+                        label = { Text(tr("قالب رسالة التذكير", "Reminder message template")) },
                         minLines = 4,
                         maxLines = 8,
                         modifier = Modifier
@@ -531,14 +598,14 @@ fun SettingsScreen(
                                 val t = templateInput.trim().ifEmpty { WhatsAppHelper.DEFAULT_TEMPLATE }
                                 templateInput = t
                                 onSaveSetting("whatsapp_template", t)
-                                Toast.makeText(context, "تم حفظ قالب التذكير", Toast.LENGTH_SHORT).show()
+                                Toast.makeText(context, if (isArabic) "تم حفظ قالب التذكير" else "Reminder template saved", Toast.LENGTH_SHORT).show()
                             },
                             modifier = Modifier
                                 .weight(1f)
                                 .heightIn(min = DiwaniSizes.touchTarget)
                                 .testTag("whatsapp_template_save_btn"),
                             shape = MaterialTheme.shapes.small
-                        ) { Text("حفظ القالب") }
+                        ) { Text(tr("حفظ القالب", "Save template")) }
 
                         OutlinedButton(
                             onClick = {
@@ -550,7 +617,7 @@ fun SettingsScreen(
                                 .heightIn(min = DiwaniSizes.touchTarget)
                                 .testTag("whatsapp_template_reset_btn"),
                             shape = MaterialTheme.shapes.small
-                        ) { Text("القالب الافتراضي") }
+                        ) { Text(tr("القالب الافتراضي", "Default template")) }
                     }
                 }
             }
@@ -568,7 +635,7 @@ fun SettingsScreen(
                     verticalArrangement = Arrangement.spacedBy(DiwaniSpacing.md)
                 ) {
                     Text(
-                        text = "الإشعارات المجدولة",
+                        text = tr("الإشعارات المجدولة", "Scheduled notifications"),
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface
                     )
@@ -655,7 +722,7 @@ fun SettingsScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(verticalArrangement = Arrangement.spacedBy(DiwaniSpacing.xs)) {
-                            Text("التحقق من وجود تحديث", fontWeight = FontWeight.Bold)
+                            Text(tr("التحقق من وجود تحديث", "Check for updates"), fontWeight = FontWeight.Bold)
                             Text(
                                 "يفحص أحدث إصدار على GitHub",
                                 fontSize = 12.sp,
@@ -683,6 +750,8 @@ fun SettingsScreen(
 
             AboutAppCard()
 
+            DeveloperCard()
+
             // 1.098: rating + replay onboarding
             Card(
                 modifier = Modifier
@@ -696,7 +765,7 @@ fun SettingsScreen(
                     verticalArrangement = Arrangement.spacedBy(DiwaniSpacing.md)
                 ) {
                     Text(
-                        text = "المساعدة والتقييم",
+                        text = tr("المساعدة والتقييم", "Help & rating"),
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface
                     )
@@ -712,7 +781,7 @@ fun SettingsScreen(
                                 .testTag("rate_app_btn"),
                             shape = MaterialTheme.shapes.small
                         ) {
-                            Text("قيّم التطبيق")
+                            Text(tr("قيّم التطبيق", "Rate the app"))
                         }
                         OutlinedButton(
                             onClick = onReplayOnboarding,
@@ -722,7 +791,7 @@ fun SettingsScreen(
                                 .testTag("replay_onboarding_btn"),
                             shape = MaterialTheme.shapes.small
                         ) {
-                            Text("إعادة الجولة التعريفية")
+                            Text(tr("إعادة الجولة التعريفية", "Replay intro tour"))
                         }
                     }
                 }
@@ -871,7 +940,10 @@ private fun AboutAppCard() {
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
-                        text = "سجلّ ديونك الشخصي — يعمل دون إنترنت",
+                        text = tr(
+                            "سجلّ ديونك الشخصي — يعمل دون إنترنت",
+                            "Your personal debt ledger — works offline"
+                        ),
                         fontSize = 11.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -896,7 +968,10 @@ private fun AboutAppCard() {
             )
 
             Text(
-                text = "تطبيق لإدارة الأشخاص والديون والمصاريف والزكاة. تُحفظ كل البيانات على جهازك فقط، وقراءة الفواتير تتم محلياً دون إرسال أي شيء إلى الإنترنت.",
+                text = tr(
+                    "تطبيق لإدارة الأشخاص والديون والمصاريف والزكاة. تُحفظ كل البيانات على جهازك فقط، وقراءة الفواتير تتم محلياً دون إرسال أي شيء إلى الإنترنت.",
+                    "An app for managing people, debts, expenses and zakat. All data stays on your device only, and invoice scanning runs locally without sending anything online."
+                ),
                 fontSize = 12.sp,
                 lineHeight = 19.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -905,21 +980,80 @@ private fun AboutAppCard() {
             Column(verticalArrangement = Arrangement.spacedBy(DiwaniSpacing.sm)) {
                 AboutInfoRow(
                     icon = Icons.Default.Info,
-                    label = "رقم الإصدار",
+                    label = tr("رقم الإصدار", "Version"),
                     value = "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})",
                     valueTag = "app_version_text"
                 )
                 AboutInfoRow(
                     icon = Icons.Default.DocumentScanner,
-                    label = "قراءة الفواتير",
-                    value = "على الجهاز • بدون إنترنت"
+                    label = tr("قراءة الفواتير", "Invoice scanning"),
+                    value = tr("على الجهاز • بدون إنترنت", "On device • Offline")
                 )
                 AboutInfoRow(
                     icon = Icons.Default.Storage,
-                    label = "التخزين",
-                    value = "محلي على هذا الجهاز"
+                    label = tr("التخزين", "Storage"),
+                    value = tr("محلي على هذا الجهاز", "Local on this device")
                 )
             }
+        }
+    }
+}
+
+/**
+ * "عن المطور" — the app is completely free, for the sake of Allah,
+ * and all rights are reserved to the developer AZMZ.
+ */
+@Composable
+private fun DeveloperCard() {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("developer_card"),
+        shape = MaterialTheme.shapes.medium,
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surface
+        ),
+        border = BorderStroke(
+            DiwaniSizes.borderWidth,
+            MaterialTheme.colorScheme.primary.copy(alpha = 0.18f)
+        )
+    ) {
+        Column(
+            modifier = Modifier.padding(DiwaniSpacing.lg),
+            verticalArrangement = Arrangement.spacedBy(DiwaniSpacing.sm)
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(DiwaniSpacing.sm)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Info,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(DiwaniSizes.iconSm)
+                )
+                Text(
+                    text = tr("عن المطور", "About the developer"),
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+            }
+            Text(
+                text = tr("المطور: AZMZ", "Developer: AZMZ"),
+                fontSize = 14.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.primary
+            )
+            Text(
+                text = tr(
+                    "هذا التطبيق مجاني بالكامل وهو لوجه الله تعالى؛ لا نطلب منكم سوى الدعاء لنا. جميع الحقوق محفوظة للمطور AZMZ.",
+                    "This app is completely free and dedicated for the sake of Allah. We only ask for your prayers. All rights reserved © AZMZ."
+                ),
+                fontSize = 12.sp,
+                lineHeight = 19.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
     }
 }

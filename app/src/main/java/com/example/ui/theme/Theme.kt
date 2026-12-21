@@ -96,6 +96,7 @@ private val DiwaniShapes = Shapes(
 @Composable
 fun MyApplicationTheme(
     darkTheme: Boolean = false,
+    isRtl: Boolean = true,
     content: @Composable () -> Unit
 ) {
     val colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme
@@ -105,8 +106,10 @@ fun MyApplicationTheme(
         typography = Typography,
         shapes = DiwaniShapes
     ) {
-        // RTL is fixed at the root for the whole app (guide §4.4).
-        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+        // RTL is fixed at the root for Arabic; LTR when English is selected.
+        CompositionLocalProvider(
+            LocalLayoutDirection provides if (isRtl) LayoutDirection.Rtl else LayoutDirection.Ltr
+        ) {
             content()
         }
     }

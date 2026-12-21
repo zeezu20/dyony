@@ -30,6 +30,7 @@ import com.example.ui.theme.DiwaniRed
 import com.example.ui.theme.DiwaniSizes
 import com.example.ui.theme.DiwaniSpacing
 import com.example.ui.theme.DiwaniTeal
+import com.example.utils.tr
 
 @Composable
 fun TeamScreen(
@@ -82,13 +83,13 @@ fun TeamScreen(
                             )
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = "إدارة فريق العمل",
+                                    text = tr("إدارة فريق العمل", "Team management"),
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 16.sp,
                                     color = MaterialTheme.colorScheme.onSurface
                                 )
                                 Text(
-                                    text = "حدّد المسجّل النشط الآن ليظهر اسمه (سجّله: فلان) تلقائياً بجانب كل دين أو دفعة جديدة.",
+                                    text = tr("حدّد المسجّل النشط الآن ليظهر اسمه (سجّله: فلان) تلقائياً بجانب كل دين أو دفعة جديدة.", "Set the active recorder so their name (recorded by: X) appears automatically next to every new debt or payment."),
                                     fontSize = 12.sp,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -135,20 +136,20 @@ fun TeamScreen(
                                     horizontalArrangement = Arrangement.spacedBy(DiwaniSpacing.sm)
                                 ) {
                                     Text(
-                                        text = "المالك (الافتراضي)",
+                                        text = tr("المالك (الافتراضي)", "Owner (default)"),
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 15.sp,
                                         color = MaterialTheme.colorScheme.onSurface
                                     )
                                     Icon(
                                         imageVector = Icons.Default.Verified,
-                                        contentDescription = "مدير",
+                                        contentDescription = tr("مدير", "Admin"),
                                         tint = DiwaniGold,
                                         modifier = Modifier.size(16.dp)
                                     )
                                 }
                                 Text(
-                                    text = "مدير النظام الرئيسي",
+                                    text = tr("مدير النظام الرئيسي", "Main system admin"),
                                     fontSize = 12.sp,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -159,7 +160,7 @@ fun TeamScreen(
                                     shape = MaterialTheme.shapes.small
                                 ) {
                                     Text(
-                                        text = "نشط حالياً",
+                                        text = tr("نشط حالياً", "Active now"),
                                         fontSize = 12.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = DiwaniTeal,
@@ -172,7 +173,7 @@ fun TeamScreen(
                                     modifier = Modifier.heightIn(min = 44.dp),
                                     shape = MaterialTheme.shapes.small
                                 ) {
-                                    Text("تفعيل")
+                                    Text(tr("تفعيل", "Activate"))
                                 }
                             }
                         }
@@ -237,7 +238,7 @@ fun TeamScreen(
                                                 shape = CircleShape
                                             ) {
                                                 Text(
-                                                    text = "مدير",
+                                                    text = tr("مدير", "Admin"),
                                                     fontSize = 11.sp,
                                                     fontWeight = FontWeight.Bold,
                                                     color = DiwaniGold,
@@ -250,7 +251,7 @@ fun TeamScreen(
                                                 shape = CircleShape
                                             ) {
                                                 Text(
-                                                    text = "عضو",
+                                                    text = tr("عضو", "Member"),
                                                     fontSize = 11.sp,
                                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                                     modifier = Modifier.padding(horizontal = DiwaniSpacing.sm, vertical = DiwaniSpacing.xs)
@@ -277,7 +278,7 @@ fun TeamScreen(
                                 ) {
                                     Icon(
                                         imageVector = Icons.Default.Edit,
-                                        contentDescription = "تعديل العضو",
+                                        contentDescription = tr("تعديل العضو", "Edit member"),
                                         tint = MaterialTheme.colorScheme.primary
                                     )
                                 }
@@ -288,7 +289,7 @@ fun TeamScreen(
                                 ) {
                                     Icon(
                                         imageVector = Icons.Default.DeleteOutline,
-                                        contentDescription = "حذف العضو",
+                                        contentDescription = tr("حذف العضو", "Delete member"),
                                         tint = DiwaniRed
                                     )
                                 }
@@ -315,7 +316,7 @@ fun TeamScreen(
                                                 modifier = Modifier.size(16.dp)
                                             )
                                             Text(
-                                                text = "المسجّل النشط حالياً",
+                                                text = tr("المسجّل النشط حالياً", "Currently active recorder"),
                                                 fontSize = 12.sp,
                                                 fontWeight = FontWeight.Bold,
                                                 color = DiwaniTeal
@@ -332,7 +333,7 @@ fun TeamScreen(
                                     ) {
                                         Icon(Icons.Default.PersonPin, contentDescription = null, modifier = Modifier.size(16.dp))
                                         Spacer(Modifier.width(DiwaniSpacing.sm))
-                                        Text("تعيين كمسجّل نشط")
+                                        Text(tr("تعيين كمسجّل نشط", "Set as active recorder"))
                                     }
                                 }
                             }
@@ -368,7 +369,7 @@ fun TeamScreen(
                 ) {
                     Icon(Icons.Default.PersonAdd, contentDescription = null)
                     Spacer(Modifier.width(DiwaniSpacing.sm))
-                    Text("إضافة عضو جديد", fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                    Text(tr("إضافة عضو جديد", "Add new member"), fontWeight = FontWeight.Bold, fontSize = 15.sp)
                 }
             }
         }
@@ -397,8 +398,8 @@ fun TeamScreen(
     memberToDelete?.let { target ->
         AlertDialog(
             onDismissRequest = { memberToDelete = null },
-            title = { Text("حذف عضو من الفريق", fontWeight = FontWeight.Bold) },
-            text = { Text("هل تريد حذف (${target.name}) من قائمة الفريق؟ ستبقى الديون المسجلة باسمه محفوظة في السجل.") },
+            title = { Text(tr("حذف عضو من الفريق", "Remove team member"), fontWeight = FontWeight.Bold) },
+            text = { Text(tr("هل تريد حذف (${target.name}) من قائمة الفريق؟ ستبقى الديون المسجلة باسمه محفوظة في السجل.", "Delete (${target.name}) from the team list? Debts recorded under their name will remain in the records.")) },
             confirmButton = {
                 Button(
                     onClick = {
@@ -407,11 +408,11 @@ fun TeamScreen(
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = DiwaniRed)
                 ) {
-                    Text("حذف", color = Color.White)
+                    Text(tr("حذف", "Delete"), color = Color.White)
                 }
             },
             dismissButton = {
-                TextButton(onClick = { memberToDelete = null }) { Text("إلغاء") }
+                TextButton(onClick = { memberToDelete = null }) { Text(tr("إلغاء", "Cancel")) }
             }
         )
     }
@@ -433,7 +434,7 @@ private fun AddEditTeamMemberDialog(
         containerColor = MaterialTheme.colorScheme.surface,
         title = {
             Text(
-                text = if (initialMember == null) "إضافة عضو جديد" else "تعديل بيانات العضو",
+                text = if (initialMember == null) tr("إضافة عضو جديد", "Add new member") else tr("تعديل بيانات العضو", "Edit member details"),
                 fontWeight = FontWeight.Bold
             )
         },
@@ -450,10 +451,10 @@ private fun AddEditTeamMemberDialog(
                         name = it
                         nameError = false
                     },
-                    label = { Text("الاسم الكامل *") },
+                    label = { Text(tr("الاسم الكامل *", "Full name *")) },
                     isError = nameError,
                     supportingText = if (nameError) {
-                        { Text("يرجى إدخال اسم العضو") }
+                        { Text(tr("يرجى إدخال اسم العضو", "Please enter the member name")) }
                     } else null,
                     singleLine = true,
                     modifier = Modifier
@@ -465,7 +466,7 @@ private fun AddEditTeamMemberDialog(
                 OutlinedTextField(
                     value = email,
                     onValueChange = { email = it },
-                    label = { Text("البريد الإلكتروني (اختياري)") },
+                    label = { Text(tr("البريد الإلكتروني (اختياري)", "Email (optional)")) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
                     singleLine = true,
                     modifier = Modifier
@@ -475,7 +476,7 @@ private fun AddEditTeamMemberDialog(
                 )
 
                 Text(
-                    text = "الدور",
+                    text = tr("الدور", "Role"),
                     fontSize = 13.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -488,7 +489,7 @@ private fun AddEditTeamMemberDialog(
                     FilterChip(
                         selected = role == "member",
                         onClick = { role = "member" },
-                        label = { Text("عضو") },
+                        label = { Text(tr("عضو", "Member")) },
                         modifier = Modifier
                             .weight(1f)
                             .heightIn(min = DiwaniSizes.touchTarget)
@@ -496,7 +497,7 @@ private fun AddEditTeamMemberDialog(
                     FilterChip(
                         selected = role == "admin",
                         onClick = { role = "admin" },
-                        label = { Text("مدير") },
+                        label = { Text(tr("مدير", "Admin")) },
                         modifier = Modifier
                             .weight(1f)
                             .heightIn(min = DiwaniSizes.touchTarget)
@@ -509,7 +510,7 @@ private fun AddEditTeamMemberDialog(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
-                        text = "العضو يمكنه تسجيل الديون وسيظهر اسمه بجانب كل دين يقوم بإضافته.",
+                        text = tr("العضو يمكنه تسجيل الديون وسيظهر اسمه بجانب كل دين يقوم بإضافته.", "A member can record debts, and their name appears next to every debt they add."),
                         fontSize = 12.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(DiwaniSpacing.md)
@@ -531,7 +532,7 @@ private fun AddEditTeamMemberDialog(
                     .heightIn(min = DiwaniSizes.touchTarget)
                     .testTag("save_team_member_btn")
             ) {
-                Text(if (initialMember == null) "إضافة العضو" else "حفظ")
+                Text(if (initialMember == null) tr("إضافة العضو", "Add member") else tr("حفظ", "Save"))
             }
         },
         dismissButton = {
@@ -539,7 +540,7 @@ private fun AddEditTeamMemberDialog(
                 onClick = onDismiss,
                 modifier = Modifier.heightIn(min = DiwaniSizes.touchTarget)
             ) {
-                Text("إلغاء")
+                Text(tr("إلغاء", "Cancel"))
             }
         }
     )

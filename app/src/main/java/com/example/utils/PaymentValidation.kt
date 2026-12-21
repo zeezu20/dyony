@@ -19,6 +19,18 @@ private fun normalizeAmount(raw: String): String {
 }
 
 /**
+ * Parses a user-typed decimal amount. Accepts Arabic-Indic digits, the Arabic
+ * decimal mark '٫' and grouping separators (',' / '٬' / spaces). Returns null
+ * for blank, malformed or non-finite input.
+ */
+fun parseDecimalInput(raw: String): Double? {
+    if (raw.isBlank()) return null
+    val normalized = normalizeAmount(raw)
+    if (normalized.isEmpty() || !normalized.matches(Regex("""\d+(\.\d+)?"""))) return null
+    return normalized.toDoubleOrNull()?.takeIf { it.isFinite() }
+}
+
+/**
  * Validates the payment field without ever throwing on malformed or very large input.
  * Kept free of Android/Compose dependencies so it is unit-testable on the JVM.
  */

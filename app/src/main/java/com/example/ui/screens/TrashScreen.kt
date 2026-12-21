@@ -30,6 +30,9 @@ import com.example.ui.theme.DiwaniRed
 import com.example.ui.theme.DiwaniSizes
 import com.example.ui.theme.DiwaniSpacing
 import com.example.ui.theme.DiwaniTeal
+import com.example.utils.AppLanguage
+import com.example.utils.LocalAppLanguage
+import com.example.utils.tr
 
 private enum class TrashTab { DEBTS, PARTIES }
 
@@ -47,6 +50,8 @@ fun TrashScreen(
     onBack: () -> Unit
 ) {
     BackHandler { onBack() }
+
+    val isArabic = LocalAppLanguage.current == AppLanguage.AR
 
     var activeTab by remember { mutableStateOf(TrashTab.DEBTS) }
     var debtToPermanentDelete by remember { mutableStateOf<Debt?>(null) }
@@ -81,7 +86,7 @@ fun TrashScreen(
                         horizontalArrangement = Arrangement.spacedBy(DiwaniSpacing.md)
                     ) {
                         Surface(
-                            color = Color.White.copy(alpha = 0.2f),
+                            color = MaterialTheme.colorScheme.onError.copy(alpha = 0.12f),
                             shape = MaterialTheme.shapes.small,
                             modifier = Modifier.size(DiwaniSizes.avatar)
                         ) {
@@ -89,21 +94,21 @@ fun TrashScreen(
                                 Icon(
                                     imageVector = Icons.Default.DeleteSweep,
                                     contentDescription = null,
-                                    tint = Color.White
+                                    tint = MaterialTheme.colorScheme.onError
                                 )
                             }
                         }
                         Column {
                             Text(
-                                text = "سلة المحذوفات",
+                                text = tr("سلة المحذوفات", "Trash"),
                                 fontSize = 18.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = Color.White
+                                color = MaterialTheme.colorScheme.onError
                             )
                             Text(
-                                text = "$totalCount عنصر محذوف",
+                                text = tr("$totalCount عنصر محذوف", "$totalCount deleted items"),
                                 fontSize = 13.sp,
-                                color = Color.White.copy(alpha = 0.88f)
+                                color = MaterialTheme.colorScheme.onError.copy(alpha = 0.88f)
                             )
                         }
                     }
@@ -113,19 +118,19 @@ fun TrashScreen(
                         modifier = Modifier
                             .size(DiwaniSizes.touchTarget)
                             .clip(CircleShape)
-                            .background(Color.White.copy(alpha = 0.2f))
+                            .background(MaterialTheme.colorScheme.onError.copy(alpha = 0.12f))
                             .testTag("trash_close_btn")
                     ) {
                         Icon(
                             imageVector = Icons.Default.Close,
-                            contentDescription = "إغلاق سلة المحذوفات",
-                            tint = Color.White
+                            contentDescription = tr("إغلاق سلة المحذوفات", "Close trash"),
+                            tint = MaterialTheme.colorScheme.onError
                         )
                     }
                 }
 
                 Surface(
-                    color = Color.White.copy(alpha = 0.16f),
+                    color = MaterialTheme.colorScheme.onError.copy(alpha = 0.08f),
                     shape = MaterialTheme.shapes.small,
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -137,13 +142,13 @@ fun TrashScreen(
                         Icon(
                             imageVector = Icons.Default.Info,
                             contentDescription = null,
-                            tint = Color.White,
+                            tint = MaterialTheme.colorScheme.onError,
                             modifier = Modifier.size(18.dp)
                         )
                         Text(
-                            text = "يمكنك استعادة الديون أو الأشخاص المحذوفين، أو حذفهم نهائياً",
+                            text = tr("يمكنك استعادة الديون أو الأشخاص المحذوفين، أو حذفهم نهائياً", "You can restore deleted debts or people, or delete them permanently"),
                             fontSize = 12.sp,
-                            color = Color.White
+                            color = MaterialTheme.colorScheme.onError
                         )
                     }
                 }
@@ -159,7 +164,7 @@ fun TrashScreen(
             Row(modifier = Modifier.fillMaxWidth()) {
                 TabItemButton(
                     selected = activeTab == TrashTab.DEBTS,
-                    title = "الديون (${deletedDebts.size})",
+                    title = tr("الديون (${deletedDebts.size})", "Debts (${deletedDebts.size})"),
                     icon = Icons.AutoMirrored.Filled.ReceiptLong,
                     onClick = { activeTab = TrashTab.DEBTS },
                     modifier = Modifier
@@ -168,7 +173,7 @@ fun TrashScreen(
                 )
                 TabItemButton(
                     selected = activeTab == TrashTab.PARTIES,
-                    title = "الأشخاص (${deletedParties.size})",
+                    title = tr("الأشخاص (${deletedParties.size})", "People (${deletedParties.size})"),
                     icon = Icons.Default.People,
                     onClick = { activeTab = TrashTab.PARTIES },
                     modifier = Modifier
@@ -196,12 +201,12 @@ fun TrashScreen(
                 if (activeTab == TrashTab.DEBTS) {
                     if (deletedDebts.isEmpty()) {
                         item(key = "empty_debts") {
-                            EmptyTrashCard("لا توجد ديون محذوفة")
+                            EmptyTrashCard(tr("لا توجد ديون محذوفة", "No deleted debts"))
                         }
                     } else {
                         items(deletedDebts, key = { it.id }) { debt ->
                             val isCredit = debt.type == "credit"
-                            val personName = partyNameMap[debt.partyId] ?: "غير معروف"
+                            val personName = partyNameMap[debt.partyId] ?: tr("غير معروف", "Unknown")
                             Card(
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -239,7 +244,7 @@ fun TrashScreen(
                                                     modifier = Modifier.size(14.dp)
                                                 )
                                                 Text(
-                                                    text = if (isCredit) "إعطاء الدين" else "دين علينا",
+                                                    text = tr(if (isCredit) "إعطاء الدين" else "دين علينا", if (isCredit) "Loan given" else "Debt by us"),
                                                     fontSize = 12.sp,
                                                     fontWeight = FontWeight.Bold,
                                                     color = if (isCredit) DiwaniTeal else DiwaniRed
@@ -299,7 +304,7 @@ fun TrashScreen(
                                                     tint = MaterialTheme.colorScheme.onSurfaceVariant
                                                 )
                                                 Text(
-                                                    text = "التاريخ: ${formatArabicDate(debt.date)}",
+                                                    text = tr("التاريخ: ${formatArabicDate(debt.date)}", "Date: ${formatArabicDate(debt.date)}"),
                                                     fontSize = 12.sp,
                                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                                 )
@@ -315,7 +320,7 @@ fun TrashScreen(
                                                     tint = MaterialTheme.colorScheme.onSurfaceVariant
                                                 )
                                                 Text(
-                                                    text = "تاريخ الإضافة: ${formatFullArabicTimestamp(debt.date)}",
+                                                    text = tr("تاريخ الإضافة: ${formatFullArabicTimestamp(debt.date)}", "Added on: ${formatFullArabicTimestamp(debt.date)}"),
                                                     fontSize = 12.sp,
                                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                                 )
@@ -331,7 +336,7 @@ fun TrashScreen(
                                                     tint = MaterialTheme.colorScheme.primary
                                                 )
                                                 Text(
-                                                    text = "سجّله: ${debt.recordedBy ?: "المالك"}",
+                                                    text = tr("سجّله: ${debt.recordedBy ?: "المالك"}", "Recorded by: ${debt.recordedBy ?: "Owner"}"),
                                                     fontSize = 12.sp,
                                                     fontWeight = FontWeight.SemiBold,
                                                     color = MaterialTheme.colorScheme.primary
@@ -348,7 +353,7 @@ fun TrashScreen(
                                         ) {
                                             Column(modifier = Modifier.padding(DiwaniSpacing.md)) {
                                                 Text(
-                                                    text = "ملاحظة",
+                                                    text = tr("ملاحظة", "Note"),
                                                     fontSize = 11.sp,
                                                     color = MaterialTheme.colorScheme.primary,
                                                     fontWeight = FontWeight.SemiBold
@@ -380,7 +385,7 @@ fun TrashScreen(
                                         ) {
                                             Icon(Icons.Default.Restore, contentDescription = null, modifier = Modifier.size(18.dp))
                                             Spacer(Modifier.width(DiwaniSpacing.sm))
-                                            Text("استعادة", fontWeight = FontWeight.Bold)
+                                            Text(tr("استعادة", "Restore"), fontWeight = FontWeight.Bold)
                                         }
                                         Button(
                                             onClick = { debtToPermanentDelete = debt },
@@ -396,7 +401,7 @@ fun TrashScreen(
                                         ) {
                                             Icon(Icons.Default.DeleteForever, contentDescription = null, modifier = Modifier.size(18.dp))
                                             Spacer(Modifier.width(DiwaniSpacing.sm))
-                                            Text("حذف نهائي", fontWeight = FontWeight.Bold)
+                                            Text(tr("حذف نهائي", "Delete forever"), fontWeight = FontWeight.Bold)
                                         }
                                     }
                                 }
@@ -406,7 +411,7 @@ fun TrashScreen(
                 } else {
                     if (deletedParties.isEmpty()) {
                         item(key = "empty_parties") {
-                            EmptyTrashCard("لا يوجد أشخاص محذوفون")
+                            EmptyTrashCard(tr("لا يوجد أشخاص محذوفون", "No deleted people"))
                         }
                     } else {
                         items(deletedParties, key = { it.id }) { party ->
@@ -450,9 +455,16 @@ fun TrashScreen(
                                             )
                                             Text(
                                                 text = buildString {
-                                                    append("أضيف: ${formatArabicDate(party.createdAt)}")
-                                                    if (party.deletedAt != null) {
-                                                        append(" • حُذف: ${formatArabicDate(party.deletedAt)}")
+                                                    if (isArabic) {
+                                                        append("أضيف: ${formatArabicDate(party.createdAt)}")
+                                                        if (party.deletedAt != null) {
+                                                            append(" • حُذف: ${formatArabicDate(party.deletedAt)}")
+                                                        }
+                                                    } else {
+                                                        append("Added: ${formatArabicDate(party.createdAt)}")
+                                                        if (party.deletedAt != null) {
+                                                            append(" • Deleted: ${formatArabicDate(party.deletedAt)}")
+                                                        }
                                                     }
                                                 },
                                                 fontSize = 12.sp,
@@ -479,7 +491,7 @@ fun TrashScreen(
                                         ) {
                                             Icon(Icons.Default.Restore, contentDescription = null, modifier = Modifier.size(18.dp))
                                             Spacer(Modifier.width(DiwaniSpacing.sm))
-                                            Text("استعادة", fontWeight = FontWeight.Bold)
+                                            Text(tr("استعادة", "Restore"), fontWeight = FontWeight.Bold)
                                         }
                                         Button(
                                             onClick = { partyToPermanentDelete = party },
@@ -495,7 +507,7 @@ fun TrashScreen(
                                         ) {
                                             Icon(Icons.Default.DeleteForever, contentDescription = null, modifier = Modifier.size(18.dp))
                                             Spacer(Modifier.width(DiwaniSpacing.sm))
-                                            Text("حذف نهائي", fontWeight = FontWeight.Bold)
+                                            Text(tr("حذف نهائي", "Delete forever"), fontWeight = FontWeight.Bold)
                                         }
                                     }
                                 }
@@ -534,7 +546,7 @@ fun TrashScreen(
                     ) {
                         Icon(Icons.Default.RestoreFromTrash, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(DiwaniSpacing.sm))
-                        Text("استعادة الكل", fontWeight = FontWeight.Bold)
+                        Text(tr("استعادة الكل", "Restore all"), fontWeight = FontWeight.Bold)
                     }
                     Button(
                         onClick = { confirmEmptyTrash = true },
@@ -550,7 +562,7 @@ fun TrashScreen(
                     ) {
                         Icon(Icons.Default.DeleteForever, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(DiwaniSpacing.sm))
-                        Text("حذف الكل نهائياً", fontWeight = FontWeight.Bold)
+                        Text(tr("حذف الكل نهائياً", "Delete all permanently"), fontWeight = FontWeight.Bold)
                     }
                 }
             }
@@ -560,8 +572,8 @@ fun TrashScreen(
     debtToPermanentDelete?.let { target ->
         AlertDialog(
             onDismissRequest = { debtToPermanentDelete = null },
-            title = { Text("حذف نهائي للدين", fontWeight = FontWeight.Bold) },
-            text = { Text("لن تتمكن من استعادة هذا الدين (${formatAmount(target.amount, target.currency)}) بعد حذفه نهائياً. هل أنت متأكد؟") },
+            title = { Text(tr("حذف نهائي للدين", "Permanently delete debt"), fontWeight = FontWeight.Bold) },
+            text = { Text(tr("لن تتمكن من استعادة هذا الدين (${formatAmount(target.amount, target.currency)}) بعد حذفه نهائياً. هل أنت متأكد؟", "You won't be able to restore this debt (${formatAmount(target.amount, target.currency)}) after permanent deletion. Are you sure?")) },
             confirmButton = {
                 Button(
                     onClick = {
@@ -570,11 +582,11 @@ fun TrashScreen(
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = DiwaniRed)
                 ) {
-                    Text("حذف نهائي", color = Color.White)
+                    Text(tr("حذف نهائي", "Delete forever"), color = Color.White)
                 }
             },
             dismissButton = {
-                TextButton(onClick = { debtToPermanentDelete = null }) { Text("إلغاء") }
+                TextButton(onClick = { debtToPermanentDelete = null }) { Text(tr("إلغاء", "Cancel")) }
             }
         )
     }
@@ -582,9 +594,9 @@ fun TrashScreen(
     partyToPermanentDelete?.let { target ->
         AlertDialog(
             onDismissRequest = { partyToPermanentDelete = null },
-            title = { Text("تأكيد حذف الشخص", fontWeight = FontWeight.Bold) },
+            title = { Text(tr("تأكيد حذف الشخص", "Confirm person deletion"), fontWeight = FontWeight.Bold) },
             text = {
-                Text("هل أنت متأكد أنك تريد حذف (${target.name}) نهائياً؟\nسيتم حذف الشخص وجميع ديونه ودفعاته ولا يمكن التراجع عن هذا الإجراء.")
+                Text(tr("هل أنت متأكد أنك تريد حذف (${target.name}) نهائياً؟\nسيتم حذف الشخص وجميع ديونه ودفعاته ولا يمكن التراجع عن هذا الإجراء.", "Are you sure you want to permanently delete (${target.name})?\nThe person, all their debts and payments will be deleted. This cannot be undone."))
             },
             confirmButton = {
                 Button(
@@ -595,7 +607,7 @@ fun TrashScreen(
                     colors = ButtonDefaults.buttonColors(containerColor = DiwaniRed),
                     modifier = Modifier.testTag("confirm_perm_delete_party_btn")
                 ) {
-                    Text("حذف", color = Color.White)
+                    Text(tr("حذف", "Delete"), color = Color.White)
                 }
             },
             dismissButton = {
@@ -603,7 +615,7 @@ fun TrashScreen(
                     onClick = { partyToPermanentDelete = null },
                     modifier = Modifier.testTag("keep_party_btn")
                 ) {
-                    Text("إبقاء الشخص")
+                    Text(tr("إبقاء الشخص", "Keep person"))
                 }
             }
         )
@@ -612,8 +624,8 @@ fun TrashScreen(
     if (confirmEmptyTrash) {
         AlertDialog(
             onDismissRequest = { confirmEmptyTrash = false },
-            title = { Text("تفريغ سلة المحذوفات", fontWeight = FontWeight.Bold) },
-            text = { Text("هل أنت متأكد من حذف جميع العناصر ($totalCount) نهائياً؟ لا يمكن التراجع عن هذا الإجراء.") },
+            title = { Text(tr("تفريغ سلة المحذوفات", "Empty trash"), fontWeight = FontWeight.Bold) },
+            text = { Text(tr("هل أنت متأكد من حذف جميع العناصر ($totalCount) نهائياً؟ لا يمكن التراجع عن هذا الإجراء.", "Are you sure you want to permanently delete all $totalCount items? This cannot be undone.")) },
             confirmButton = {
                 Button(
                     onClick = {
@@ -623,11 +635,11 @@ fun TrashScreen(
                     colors = ButtonDefaults.buttonColors(containerColor = DiwaniRed),
                     modifier = Modifier.testTag("confirm_empty_trash_btn")
                 ) {
-                    Text("حذف الكل نهائياً", color = Color.White)
+                    Text(tr("حذف الكل نهائياً", "Delete all permanently"), color = Color.White)
                 }
             },
             dismissButton = {
-                TextButton(onClick = { confirmEmptyTrash = false }) { Text("إلغاء") }
+                TextButton(onClick = { confirmEmptyTrash = false }) { Text(tr("إلغاء", "Cancel")) }
             }
         )
     }
@@ -707,7 +719,7 @@ private fun EmptyTrashCard(message: String) {
                 color = MaterialTheme.colorScheme.onSurface
             )
             Text(
-                text = "سلة المحذوفات تحمي بياناتك من الحذف بالخطأ",
+                text = tr("سلة المحذوفات تحمي بياناتك من الحذف بالخطأ", "The trash protects your data from accidental deletion"),
                 fontSize = 12.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )

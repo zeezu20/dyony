@@ -31,12 +31,21 @@ import com.example.ui.theme.DiwaniSizes
 import com.example.ui.theme.DiwaniSpacing
 import com.example.utils.ExpenseMonthGroup
 import com.example.utils.ExpenseYearGroup
+import com.example.utils.AppLanguage
+import com.example.utils.parseDecimalInput
+import com.example.utils.LocalAppLanguage
 import com.example.utils.groupExpensesByYearMonth
+import com.example.utils.tr
 import java.util.Calendar
 
 private val ArabicMonths = listOf(
     "يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو",
     "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"
+)
+
+private val EnglishMonths = listOf(
+    "Jan", "Feb", "Mar", "Apr", "May", "Jun",
+    "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"
 )
 
 /** Rows of the expandable year → month → expenses tree. */
@@ -62,6 +71,8 @@ fun ExpensesScreen(
 ) {
     BackHandler { onBack() }
 
+    val isArabic = LocalAppLanguage.current == AppLanguage.AR
+
     var selectedCategoryId by remember { mutableStateOf<Int?>(null) }
     var showAddExpenseDialog by remember { mutableStateOf(false) }
     var showAddCategoryDialog by remember { mutableStateOf(false) }
@@ -81,8 +92,9 @@ fun ExpensesScreen(
     }
 
     // Sorted years → months → expenses, with totals for each level.
-    val yearGroups = remember(filteredExpenses) {
-        groupExpensesByYearMonth(filteredExpenses, ArabicMonths)
+    val monthNames = if (isArabic) ArabicMonths else EnglishMonths
+    val yearGroups = remember(filteredExpenses, monthNames) {
+        groupExpensesByYearMonth(filteredExpenses, monthNames)
     }
 
     // Flatten only the expanded branches for the LazyColumn.
@@ -135,7 +147,7 @@ fun ExpensesScreen(
                     ) {
                         Column(verticalArrangement = Arrangement.spacedBy(DiwaniSpacing.xs)) {
                             Text(
-                                text = if (selectedCategoryName == null) "إجمالي المصاريف" else "إجمالي ($selectedCategoryName)",
+                                text = if (selectedCategoryName == null) tr("إجمالي المصاريف", "Total expenses") else tr("إجمالي ($selectedCategoryName)", "Total ($selectedCategoryName)"),
                                 fontSize = 13.sp,
                                 color = MaterialTheme.colorScheme.onPrimaryContainer
                             )
@@ -146,7 +158,7 @@ fun ExpensesScreen(
                                 color = MaterialTheme.colorScheme.onPrimaryContainer
                             )
                             Text(
-                                text = "${expensesList.size} عملية مسجلة",
+                                text = tr("${expensesList.size} عملية مسجلة", "${expensesList.size} recorded transactions"),
                                 fontSize = 12.sp,
                                 color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
                             )
@@ -161,7 +173,7 @@ fun ExpensesScreen(
                         ) {
                             Icon(Icons.Default.Add, contentDescription = null)
                             Spacer(Modifier.width(DiwaniSpacing.sm))
-                            Text("إضافة مصروف")
+                            Text(tr("إضافة مصروف", "Add expense"))
                         }
                     }
                 }
@@ -176,7 +188,7 @@ fun ExpensesScreen(
                         FilterChip(
                             selected = selectedCategoryId == null,
                             onClick = { selectedCategoryId = null },
-                            label = { Text("الكل") }
+                            label = { Text(tr("الكل", "All")) }
                         )
                     }
                     items(categories, key = { it.id }) { cat ->
@@ -191,7 +203,7 @@ fun ExpensesScreen(
                     item(key = "add_cat_chip") {
                         AssistChip(
                             onClick = { showAddCategoryDialog = true },
-                            label = { Text("+ تصنيف") },
+                            label = { Text(tr("+ تصنيف", "+ category")) },
                             modifier = Modifier.testTag("add_category_btn")
                         )
                     }
@@ -219,12 +231,12 @@ fun ExpensesScreen(
                                 modifier = Modifier.size(40.dp)
                             )
                             Text(
-                                text = "لا توجد مصاريف مسجلة",
+                                text = tr("لا توجد مصاريف مسجلة", "No expenses recorded"),
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                             Text(
-                                text = "سجّل مصروفاتك اليومية لتنظيم ميزانيتك بجانب الديون",
+                                text = tr("سجّل مصروفاتك اليومية لتنظيم ميزانيتك بجانب الديون", "Record daily expenses to organize your budget alongside debts"),
                                 fontSize = 13.sp,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -264,20 +276,20 @@ fun ExpensesScreen(
                                 ) {
                                     Column(verticalArrangement = Arrangement.spacedBy(DiwaniSpacing.xs)) {
                                         Text(
-                                            text = "سنة ${row.group.year}",
+                                            text = tr("سنة ${row.group.year}", "Year ${row.group.year}"),
                                             fontSize = 16.sp,
                                             fontWeight = FontWeight.Bold,
                                             color = MaterialTheme.colorScheme.onPrimaryContainer
                                         )
                                         Text(
-                                            text = "${row.group.count} مصروف • ${formatIqd(row.group.total)}",
+                                            text = tr("${row.group.count} مصروف • ${formatIqd(row.group.total)}", "${row.group.count} expenses • ${formatIqd(row.group.total)}"),
                                             fontSize = 12.sp,
                                             color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
                                         )
                                     }
                                     Icon(
                                         imageVector = Icons.Default.KeyboardArrowDown,
-                                        contentDescription = if (row.expanded) "طي السنة" else "فتح السنة",
+                                        contentDescription = if (row.expanded) tr("طي السنة", "Collapse year") else tr("فتح السنة", "Expand year"),
                                         modifier = Modifier.rotate(if (row.expanded) 180f else 0f),
                                         tint = MaterialTheme.colorScheme.onPrimaryContainer
                                     )
@@ -318,14 +330,14 @@ fun ExpensesScreen(
                                             color = MaterialTheme.colorScheme.onSecondaryContainer
                                         )
                                         Text(
-                                            text = "${row.group.expenses.size} مصروف • ${formatIqd(row.group.total)}",
+                                            text = tr("${row.group.expenses.size} مصروف • ${formatIqd(row.group.total)}", "${row.group.expenses.size} expenses • ${formatIqd(row.group.total)}"),
                                             fontSize = 12.sp,
                                             color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.75f)
                                         )
                                     }
                                     Icon(
                                         imageVector = Icons.Default.KeyboardArrowDown,
-                                        contentDescription = if (row.expanded) "طي الشهر" else "فتح الشهر",
+                                        contentDescription = if (row.expanded) tr("طي الشهر", "Collapse month") else tr("فتح الشهر", "Expand month"),
                                         modifier = Modifier.rotate(if (row.expanded) 180f else 0f),
                                         tint = MaterialTheme.colorScheme.onSecondaryContainer
                                     )
@@ -334,7 +346,7 @@ fun ExpensesScreen(
                         }
                         is ExpenseTreeRow.ExpenseCard -> {
                             val exp = row.expense
-                            val catName = categoryMap[exp.categoryId]?.name ?: "عام"
+                            val catName = categoryMap[exp.categoryId]?.name ?: tr("عام", "General")
                             Card(
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -397,7 +409,7 @@ fun ExpensesScreen(
                                         ) {
                                             Icon(
                                                 imageVector = Icons.Default.DeleteOutline,
-                                                contentDescription = "حذف المصروف",
+                                                contentDescription = tr("حذف المصروف", "Delete expense"),
                                                 tint = MaterialTheme.colorScheme.onSurfaceVariant
                                             )
                                         }
@@ -429,12 +441,12 @@ fun ExpensesScreen(
         var newCatName by remember { mutableStateOf("") }
         AlertDialog(
             onDismissRequest = { showAddCategoryDialog = false },
-            title = { Text("إضافة تصنيف مصاريف", fontWeight = FontWeight.Bold) },
+            title = { Text(tr("إضافة تصنيف مصاريف", "Add expense category"), fontWeight = FontWeight.Bold) },
             text = {
                 OutlinedTextField(
                     value = newCatName,
                     onValueChange = { newCatName = it },
-                    label = { Text("اسم التصنيف") },
+                    label = { Text(tr("اسم التصنيف", "Category name")) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth().testTag("new_category_input"),
                     shape = MaterialTheme.shapes.small
@@ -448,10 +460,10 @@ fun ExpensesScreen(
                             showAddCategoryDialog = false
                         }
                     }
-                ) { Text("حفظ") }
+                ) { Text(tr("حفظ", "Save")) }
             },
             dismissButton = {
-                TextButton(onClick = { showAddCategoryDialog = false }) { Text("إلغاء") }
+                TextButton(onClick = { showAddCategoryDialog = false }) { Text(tr("إلغاء", "Cancel")) }
             }
         )
     }
@@ -459,8 +471,8 @@ fun ExpensesScreen(
     expenseToDelete?.let { exp ->
         AlertDialog(
             onDismissRequest = { expenseToDelete = null },
-            title = { Text("حذف المصروف", fontWeight = FontWeight.Bold) },
-            text = { Text("هل تريد حذف هذا المصروف (${formatIqd(exp.amount)})؟") },
+            title = { Text(tr("حذف المصروف", "Delete expense"), fontWeight = FontWeight.Bold) },
+            text = { Text(tr("هل تريد حذف هذا المصروف (${formatIqd(exp.amount)})؟", "Delete this expense (${formatIqd(exp.amount)})?")) },
             confirmButton = {
                 Button(
                     onClick = {
@@ -468,10 +480,10 @@ fun ExpensesScreen(
                         expenseToDelete = null
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = DiwaniRed)
-                ) { Text("حذف", color = Color.White) }
+                ) { Text(tr("حذف", "Delete"), color = Color.White) }
             },
             dismissButton = {
-                TextButton(onClick = { expenseToDelete = null }) { Text("إلغاء") }
+                TextButton(onClick = { expenseToDelete = null }) { Text(tr("إلغاء", "Cancel")) }
             }
         )
     }
@@ -493,7 +505,7 @@ private fun AddExpenseDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("إضافة مصروف", fontWeight = FontWeight.Bold) },
+        title = { Text(tr("إضافة مصروف", "Add expense"), fontWeight = FontWeight.Bold) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(DiwaniSpacing.md)) {
                 OutlinedTextField(
@@ -502,10 +514,10 @@ private fun AddExpenseDialog(
                         amountText = it
                         showError = false
                     },
-                    label = { Text("المبلغ *") },
+                    label = { Text(tr("المبلغ *", "Amount *")) },
                     isError = showError,
                     supportingText = if (showError) {
-                        { Text("أدخل مبلغاً أكبر من صفر") }
+                        { Text(tr("أدخل مبلغاً أكبر من صفر", "Enter an amount greater than zero")) }
                     } else null,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     singleLine = true,
@@ -514,7 +526,7 @@ private fun AddExpenseDialog(
                 )
 
                 if (categories.isNotEmpty()) {
-                    Text("التصنيف", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(tr("التصنيف", "Category"), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(DiwaniSpacing.sm)) {
                         items(categories, key = { it.id }) { cat ->
                             FilterChip(
@@ -546,13 +558,13 @@ private fun AddExpenseDialog(
                 ) {
                     Icon(Icons.Default.CalendarMonth, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(DiwaniSpacing.sm))
-                    Text("التاريخ: ${formatArabicDate(dateMillis)}")
+                    Text(tr("التاريخ: ${formatArabicDate(dateMillis)}", "Date: ${formatArabicDate(dateMillis)}"))
                 }
 
                 OutlinedTextField(
                     value = noteText,
                     onValueChange = { noteText = it },
-                    label = { Text("ملاحظة (اختياري)") },
+                    label = { Text(tr("ملاحظة (اختياري)", "Note (optional)")) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth().testTag("expense_note_input"),
                     shape = MaterialTheme.shapes.small
@@ -562,7 +574,7 @@ private fun AddExpenseDialog(
         confirmButton = {
             Button(
                 onClick = {
-                    val parsed = amountText.trim().toDoubleOrNull()
+                    val parsed = parseDecimalInput(amountText)
                     if (parsed == null || parsed <= 0.0) {
                         showError = true
                     } else {
@@ -571,12 +583,12 @@ private fun AddExpenseDialog(
                 },
                 modifier = Modifier.heightIn(min = DiwaniSizes.touchTarget).testTag("save_expense_btn")
             ) {
-                Text("حفظ")
+                Text(tr("حفظ", "Save"))
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = DiwaniSizes.touchTarget)) {
-                Text("إلغاء")
+                Text(tr("إلغاء", "Cancel"))
             }
         }
     )

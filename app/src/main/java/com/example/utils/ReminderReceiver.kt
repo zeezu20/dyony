@@ -8,11 +8,16 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import androidx.core.app.NotificationCompat
+import androidx.core.content.ContextCompat
 import com.example.MainActivity
 import java.util.Locale
 
 class ReminderReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
+        if (Build.VERSION.SDK_INT >= 33 &&
+            ContextCompat.checkSelfPermission(context, android.Manifest.permission.POST_NOTIFICATIONS) !=
+            android.content.pm.PackageManager.PERMISSION_GRANTED
+        ) return
         val debtId = intent.getIntExtra("debtId", 0)
         val partyName = intent.getStringExtra("partyName") ?: "صديقي"
         val amount = intent.getDoubleExtra("amount", 0.0)
@@ -57,6 +62,9 @@ class ReminderReceiver : BroadcastReceiver() {
             .setContentIntent(contentPendingIntent)
             .setAutoCancel(true)
 
-        notificationManager.notify(debtId, builder.build())
+        try {
+            notificationManager.notify(debtId, builder.build())
+        } catch (_: SecurityException) {
+        }
     }
 }

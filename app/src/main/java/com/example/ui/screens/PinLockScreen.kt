@@ -19,7 +19,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.fragment.app.FragmentActivity
 import com.example.ui.theme.*
+import com.example.utils.AppLanguage
 import com.example.utils.BiometricLock
+import com.example.utils.LocalAppLanguage
+import com.example.utils.tr
 
 @Composable
 fun PinLockScreen(
@@ -36,6 +39,7 @@ fun PinLockScreen(
     var biometricAttempt by remember { mutableIntStateOf(0) }
 
     val context = LocalContext.current
+    val isArabic = LocalAppLanguage.current == AppLanguage.AR
     val activity = remember(context) {
         var c = context
         while (c is android.content.ContextWrapper && c !is FragmentActivity) c = c.baseContext
@@ -53,7 +57,7 @@ fun PinLockScreen(
                 },
                 onFailure = { msg -> biometricError = msg },
                 onInvalidated = {
-                    biometricError = "تغيرت البصمات المسجلة — أعد تفعيل القفل من الإعدادات"
+                    biometricError = if (isArabic) "تغيرت البصمات المسجلة — أعد تفعيل القفل من الإعدادات" else "Registered fingerprints changed — re-enable the lock from Settings"
                 }
             )
         }
@@ -76,7 +80,7 @@ fun PinLockScreen(
             Box(contentAlignment = Alignment.Center) {
                 Icon(
                     imageVector = Icons.Default.Lock,
-                    contentDescription = "قفل التطبيق",
+                    contentDescription = tr("قفل التطبيق", "App locked"),
                     tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(38.dp)
                 )
@@ -86,15 +90,15 @@ fun PinLockScreen(
         Spacer(modifier = Modifier.height(20.dp))
 
         Text(
-            text = "التطبيق مقفل",
+            text = tr("التطبيق مقفل", "App locked"),
             fontSize = 24.sp,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onBackground,
             modifier = Modifier.padding(bottom = DiwaniSpacing.sm)
         )
         Text(
-            text = if (biometricEnabled) "تحقق بالبصمة أو أدخل رمز PIN (${effectivePin.length} أرقام)"
-            else "الرجاء إدخال رمز PIN (${effectivePin.length} أرقام) للمتابعة",
+            text = if (biometricEnabled) tr("تحقق بالبصمة أو أدخل رمز PIN (${effectivePin.length} أرقام)", "Verify with fingerprint or enter the PIN (${effectivePin.length} digits)")
+            else tr("الرجاء إدخال رمز PIN (${effectivePin.length} أرقام) للمتابعة", "Please enter the PIN (${effectivePin.length} digits) to continue"),
             fontSize = 14.sp,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(bottom = DiwaniSpacing.lg)
@@ -107,7 +111,7 @@ fun PinLockScreen(
                     .heightIn(min = DiwaniSizes.touchTarget)
                     .testTag("pin_biometric_retry_btn")
             ) {
-                Text("فتح بالبصمة / الوجه")
+                Text(tr("فتح بالبصمة / الوجه", "Unlock with fingerprint / face"))
             }
             if (biometricError.isNotEmpty()) {
                 Text(
@@ -188,7 +192,7 @@ fun PinLockScreen(
                                                 if (pinText == effectivePin) {
                                                     onUnlocked()
                                                 } else {
-                                                    errorMessage = "الرمز خاطئ، حاول مجدداً"
+                                                    errorMessage = if (isArabic) "الرمز خاطئ، حاول مجدداً" else "Wrong code, try again"
                                                     pinText = ""
                                                 }
                                             }
@@ -209,7 +213,7 @@ fun PinLockScreen(
                             if (key == "Del") {
                                 Icon(
                                     imageVector = Icons.AutoMirrored.Filled.Backspace,
-                                    contentDescription = "حذف",
+                                    contentDescription = tr("حذف", "Delete"),
                                     modifier = Modifier.size(DiwaniSizes.iconSm)
                                 )
                             } else {

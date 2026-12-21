@@ -31,6 +31,9 @@ import com.example.ui.theme.DiwaniSizes
 import com.example.ui.theme.DiwaniSpacing
 import com.example.ui.theme.DiwaniTeal
 import com.example.utils.AgingBucketSummary
+import com.example.utils.AppLanguage
+import com.example.utils.LocalAppLanguage
+import com.example.utils.tr
 
 internal fun LazyListScope.dashboardStatsItems(
     partiesCount: Int,
@@ -61,11 +64,11 @@ internal fun LazyListScope.dashboardStatsItems(
                 modifier = Modifier.padding(DiwaniSpacing.lg),
                 verticalArrangement = Arrangement.spacedBy(DiwaniSpacing.md)
             ) {
-                SectionStripHeader(title = "الإحصائيات", color = MaterialTheme.colorScheme.primary)
+                SectionStripHeader(title = tr("الإحصائيات", "Statistics"), color = MaterialTheme.colorScheme.primary)
                 StatsRow(
                     icon = Icons.Default.People,
                     iconTint = MaterialTheme.colorScheme.primary,
-                    label = "إجمالي الأشخاص",
+                    label = tr("إجمالي الأشخاص", "Total people"),
                     value = partiesCount.toString(),
                     valueColor = MaterialTheme.colorScheme.primary
                 )
@@ -73,7 +76,7 @@ internal fun LazyListScope.dashboardStatsItems(
                 StatsRow(
                     icon = Icons.AutoMirrored.Filled.ReceiptLong,
                     iconTint = DiwaniGold,
-                    label = "إجمالي المعاملات",
+                    label = tr("إجمالي المعاملات", "Total transactions"),
                     value = transactionsCount.toString(),
                     valueColor = MaterialTheme.colorScheme.onSurface
                 )
@@ -88,7 +91,7 @@ internal fun LazyListScope.dashboardStatsItems(
                     StatsRow(
                         icon = Icons.Default.DeleteOutline,
                         iconTint = DiwaniRed,
-                        label = "سلة المحذوفات (اضغط للفتح)",
+                        label = tr("سلة المحذوفات (اضغط للفتح)", "Trash (tap to open)"),
                         value = trashCount.toString(),
                         valueColor = DiwaniRed
                     )
@@ -110,9 +113,12 @@ internal fun LazyListScope.dashboardStatsItems(
                 modifier = Modifier.padding(DiwaniSpacing.lg),
                 verticalArrangement = Arrangement.spacedBy(DiwaniSpacing.sm)
             ) {
-                SectionStripHeader(title = "تقرير التقادم (أعمار الديون)", color = DiwaniGold)
+                SectionStripHeader(title = tr("تقرير التقادم (أعمار الديون)", "Aging report (debt ages)"), color = DiwaniGold)
                 Text(
-                    text = "الديون المستحقة «لنا» موزعة حسب عمر الدين منذ تاريخ تسجيله — كل شريحة بلون تحذيرها.",
+                    text = tr(
+                        "الديون المستحقة «لنا» موزعة حسب عمر الدين منذ تاريخ تسجيله — كل شريحة بلون تحذيرها.",
+                        "Debts owed to us, grouped by age since recording — each band in its warning color."
+                    ),
                     fontSize = 12.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -144,13 +150,13 @@ internal fun LazyListScope.dashboardStatsItems(
                             )
                             Column {
                                 Text(
-                                    text = "${row.bucket.label} يوماً",
+                                    text = tr("${row.bucket.label} يوماً", "${row.bucket.label} days"),
                                     fontSize = 13.sp,
                                     fontWeight = FontWeight.SemiBold,
                                     color = MaterialTheme.colorScheme.onSurface
                                 )
                                 Text(
-                                    text = "${row.count} دين نشط",
+                                    text = tr("${row.count} دين نشط", "${row.count} active debts"),
                                     fontSize = 11.sp,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -193,7 +199,7 @@ internal fun LazyListScope.dashboardStatsItems(
                 ) {
                     Icon(Icons.Default.FilterAlt, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(DiwaniSpacing.sm))
-                    Text("عرض المتأخرين فقط")
+                    Text(tr("عرض المتأخرين فقط", "Show overdue only"))
                 }
             }
         }
@@ -210,21 +216,23 @@ internal fun LazyListScope.dashboardStatsItems(
                 modifier = Modifier.padding(DiwaniSpacing.lg),
                 verticalArrangement = Arrangement.spacedBy(DiwaniSpacing.md)
             ) {
-                SectionStripHeader(title = "الرصيد الصافي", color = DiwaniTeal)
+                SectionStripHeader(title = tr("الرصيد الصافي", "Net balance"), color = DiwaniTeal)
 
                 val netTotalUsd = creditRemUsd - debitRemUsd
                 val netTotalIqd = creditRemIqd - debitRemIqd
+                val toUs = tr(" لنا", " to us")
+                val byUs = tr(" علينا", " by us")
                 val netStr = buildList {
                     if (netTotalUsd != 0.0 || netTotalIqd == 0.0) {
                         add(
                             formatAmount(kotlin.math.abs(netTotalUsd), "USD") +
-                                if (netTotalUsd > 0) " لنا" else if (netTotalUsd < 0) " علينا" else ""
+                                if (netTotalUsd > 0) toUs else if (netTotalUsd < 0) byUs else ""
                         )
                     }
                     if (netTotalIqd != 0.0) {
                         add(
                             formatAmount(kotlin.math.abs(netTotalIqd), "IQD") +
-                                if (netTotalIqd > 0) " لنا" else " علينا"
+                                if (netTotalIqd > 0) toUs else byUs
                         )
                     }
                 }.joinToString(" • ")
@@ -232,7 +240,7 @@ internal fun LazyListScope.dashboardStatsItems(
                 StatsRow(
                     icon = Icons.AutoMirrored.Filled.TrendingUp,
                     iconTint = DiwaniTeal,
-                    label = "الرصيد الصافي (المتبقي)",
+                    label = tr("الرصيد الصافي (المتبقي)", "Net balance (remaining)"),
                     value = netStr,
                     valueColor = if (netTotalUsd >= 0 && netTotalIqd >= 0) DiwaniTeal else DiwaniRed
                 )
@@ -240,7 +248,7 @@ internal fun LazyListScope.dashboardStatsItems(
                 StatsRow(
                     icon = Icons.Default.ArrowUpward,
                     iconTint = DiwaniTeal,
-                    label = "إعطاء الدين (إجمالي القروض)",
+                    label = tr("إعطاء الدين (إجمالي القروض)", "Loans given (total)"),
                     value = buildList {
                         if (givenUsd > 0 || givenIqd == 0.0) add(formatUsd(givenUsd))
                         if (givenIqd > 0) add(formatIqd(givenIqd))
@@ -251,7 +259,7 @@ internal fun LazyListScope.dashboardStatsItems(
                 StatsRow(
                     icon = Icons.Default.ArrowDownward,
                     iconTint = DiwaniRed,
-                    label = "تسديد الدين (إجمالي المدفوع)",
+                    label = tr("تسديد الدين (إجمالي المدفوع)", "Payments (total paid)"),
                     value = buildList {
                         if (paidUsd > 0 || paidIqd == 0.0) add(formatUsd(paidUsd))
                         if (paidIqd > 0) add(formatIqd(paidIqd))
@@ -273,11 +281,11 @@ internal fun LazyListScope.dashboardStatsItems(
                 modifier = Modifier.padding(DiwaniSpacing.lg),
                 verticalArrangement = Arrangement.spacedBy(DiwaniSpacing.md)
             ) {
-                SectionStripHeader(title = "أكثر المدينين", color = MaterialTheme.colorScheme.primary)
+                SectionStripHeader(title = tr("أكثر المدينين", "Top debtors"), color = MaterialTheme.colorScheme.primary)
 
                 if (topDebtors.isEmpty()) {
                     Text(
-                        text = "لا توجد ديون نشطة مستحقة حالياً",
+                        text = tr("لا توجد ديون نشطة مستحقة حالياً", "No active debts due right now"),
                         fontSize = 13.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
